@@ -162,7 +162,7 @@ public:
     ThaddiusPhasePetTrigger(PlayerbotAI* botAI) : Trigger(botAI, "thaddius phase pet"), helper(botAI) {}
     bool IsActive() override;
 
-private:
+protected:
     ThaddiusBossHelper helper;
 };
 
@@ -173,7 +173,16 @@ public:
     virtual bool IsActive()
     {
         Unit* target = AI_VALUE(Unit*, "current target");
-        return ThaddiusPhasePetTrigger::IsActive() && PlayerbotAI::IsTank(bot) && target && target->GetVictim() != bot;
+        if (!ThaddiusPhasePetTrigger::IsActive() || !PlayerbotAI::IsTank(bot) || !target || target->GetVictim() == bot)
+            return false;
+
+        // Magnetic Pull throws each tank onto the other add and stuns both adds for 3s, which hands each add's
+        // threat to the other tank. A taunt then would drag the old add off its platform after us, past its
+        // Tesla Coil's 28yd leash, and the coils shock the raid. The add we land by is ours after the pull: only
+        // ever taunt the nearest one.
+        bool const pulled = bot->HasUnitState(UNIT_STATE_JUMPING) || bot->IsFalling() ||
+                            target->HasUnitState(UNIT_STATE_STUNNED);
+        return !pulled && target == helper.GetNearestPet();
     }
 };
 
