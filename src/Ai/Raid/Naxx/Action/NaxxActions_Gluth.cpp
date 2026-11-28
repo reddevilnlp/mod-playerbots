@@ -46,34 +46,43 @@ bool GluthChooseTargetAction::Execute(Event /*event*/)
             }
         }
     }
-    else if (botAI->GetClassIndex(bot, CLASS_HUNTER) == 0 || botAI->GetClassIndex(bot, CLASS_HUNTER) == 1)
+    else
     {
-        // prevent zombie go straight to gluth
-        for (Unit* t : target_zombies)
+        // Naxx 40 chow have 122k HP and arrive two every 6s: they cannot all die, so every ranged DPS
+        // hits the ones still walking to Gluth, which turns them onto the ranged and away from him.
+        bool const hunterLane = botAI->GetClassIndex(bot, CLASS_HUNTER) == 0 ||
+                                botAI->GetClassIndex(bot, CLASS_HUNTER) == 1;
+        bool const interceptor = hunterLane || (IsNaxx40(bot) && PlayerbotAI::IsRangedDps(bot));
+
+        // Decimated chow (everyone but the two lane hunters): the one nearest the tank spot first.
+        if (!hunterLane)
         {
-            if (t->GetHealthPct() > helper.decimatedZombiePct && t->GetVictim() == target_boss &&
-                t->GetDistance2d(bot) <= sPlayerbotAIConfig.SpellDistance)
+            for (Unit* t : target_zombies)
             {
-                if (!target || t->GetDistance2d(bot) < target->GetDistance2d(bot))
-                    target = t;
+                if (t->GetHealthPct() <= helper.decimatedZombiePct)
+                {
+                    if (target == nullptr ||
+                        target->GetDistance2d(helper.mainTankPos25.first, helper.mainTankPos25.second) >
+                            t->GetDistance2d(helper.mainTankPos25.first, helper.mainTankPos25.second))
+                        target = t;
+                }
+            }
+        }
+
+        // prevent zombie go straight to gluth
+        if (!target && interceptor)
+        {
+            for (Unit* t : target_zombies)
+            {
+                if (t->GetHealthPct() > helper.decimatedZombiePct && t->GetVictim() == target_boss &&
+                    t->GetDistance2d(bot) <= sPlayerbotAIConfig.SpellDistance)
+                {
+                    if (!target || t->GetDistance2d(bot) < target->GetDistance2d(bot))
+                        target = t;
+                }
             }
         }
         if (!target)
-            target = target_boss;
-    }
-    else
-    {
-        for (Unit* t : target_zombies)
-        {
-            if (t->GetHealthPct() <= helper.decimatedZombiePct)
-            {
-                if (target == nullptr ||
-                    target->GetDistance2d(helper.mainTankPos25.first, helper.mainTankPos25.second) >
-                        t->GetDistance2d(helper.mainTankPos25.first, helper.mainTankPos25.second))
-                    target = t;
-            }
-        }
-        if (target == nullptr)
             target = target_boss;
     }
     if (!target || context->GetValue<Unit*>("current target")->Get() == target)
@@ -91,12 +100,12 @@ bool GluthPositionAction::Execute(Event /*event*/)
     if (!helper.UpdateBossAI())
         return false;
 
-    bool raid25 = bot->GetRaidDifficulty() == RAID_DIFFICULTY_25MAN_NORMAL;
+    bool const largeLayout = helper.UseLargeLayout();
     if (PlayerbotAI::IsMainTank(bot) || PlayerbotAI::IsAssistTankOfIndex(bot, 0))
     {
         if (AI_VALUE2(bool, "has aggro", "boss target"))
         {
-            if (raid25)
+            if (largeLayout)
             {
                 if (MoveTo(NAXX_MAP_ID, helper.mainTankPos25.first, helper.mainTankPos25.second, bot->GetPositionZ(), false, false, false,
                            false, MovementPriority::MOVEMENT_COMBAT))
@@ -140,7 +149,7 @@ bool GluthPositionAction::Execute(Event /*event*/)
     }
     else if (PlayerbotAI::IsRangedDps(bot))
     {
-        if (raid25)
+        if (largeLayout)
         {
             if (botAI->GetClassIndex(bot, CLASS_HUNTER) == 0)
                 return MoveInside(NAXX_MAP_ID, helper.leftSlowDownPos.first, helper.leftSlowDownPos.second, bot->GetPositionZ(), 0.0f,
@@ -164,8 +173,8 @@ bool GluthSlowdownAction::Execute(Event /*event*/)
     if (!helper.UpdateBossAI())
         return false;
 
-    bool raid25 = bot->GetRaidDifficulty() == RAID_DIFFICULTY_25MAN_NORMAL;
-    if (!raid25)
+    bool const largeLayout = helper.UseLargeLayout();
+    if (!largeLayout)
         return false;
 
     if (helper.JustStartCombat())

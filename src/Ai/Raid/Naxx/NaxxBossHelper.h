@@ -27,6 +27,13 @@ class Aura;
 
 const uint32 NAXX_MAP_ID = 533;
 
+// mod-individual-progression runs its Naxxramas 40 as raid difficulty 2 (10-man heroic).
+inline bool IsNaxx40(Player const* bot)
+{
+    return bot && bot->GetMapId() == NAXX_MAP_ID && bot->GetMap() &&
+           bot->GetMap()->GetDifficulty() == RAID_DIFFICULTY_10MAN_HEROIC;
+}
+
 template <class BossAiType>
 class GenericBossHelper : public AiObject
 {
@@ -372,6 +379,9 @@ public:
 
     const float decimatedZombiePct = 10.0f;
     GluthBossHelper(PlayerbotAI* botAI) : AiObject(botAI) {}
+    // 25-man layout: the tank far from all three zombie spawns, hunters trapping the lanes. Naxx 40 needs it
+    // too: its Gluth eats any chow within 10yd every 3s, and the 10-man tank spot is 14yd from a spawn.
+    bool UseLargeLayout() const { return bot->GetRaidDifficulty() == RAID_DIFFICULTY_25MAN_NORMAL || IsNaxx40(bot); }
     bool UpdateBossAI()
     {
         if (!bot->IsInCombat())
