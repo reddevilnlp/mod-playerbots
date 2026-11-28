@@ -60,6 +60,21 @@ private:
     std::string bossName;
 };
 
+// Shamans only, and only while no paladin in the raid can give Frost Resistance Aura: the totem
+// reaches the party alone, and the two do not stack.
+class BossFrostResistanceTotemTrigger : public Trigger
+{
+public:
+    BossFrostResistanceTotemTrigger(PlayerbotAI* botAI, std::string const bossName)
+        : Trigger(botAI, bossName + " frost resistance totem trigger", 2), bossName(bossName)
+    {
+    }
+    bool IsActive() override;
+
+private:
+    std::string bossName;
+};
+
 class BossNatureResistanceTrigger : public Trigger
 {
 public:

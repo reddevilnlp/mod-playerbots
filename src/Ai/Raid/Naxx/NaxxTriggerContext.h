@@ -7,6 +7,7 @@
 #ifndef PLAYERBOTS_NAXXTRIGGERCONTEXT_H
 #define PLAYERBOTS_NAXXTRIGGERCONTEXT_H
 
+#include "BossAuraTriggers.h"
 #include "NamedObjectContext.h"
 #include "NaxxTriggers.h"
 
@@ -35,6 +36,8 @@ public:
 
         creators["sapphiron ground"] = &RaidNaxxTriggerContext::sapphiron_ground;
         creators["sapphiron flight"] = &RaidNaxxTriggerContext::sapphiron_flight;
+        creators["sapphiron frost resistance trigger"] = &RaidNaxxTriggerContext::sapphiron_frost_resistance;
+        creators["sapphiron frost resistance totem trigger"] = &RaidNaxxTriggerContext::sapphiron_frost_totem;
 
         creators["kel'thuzad"] = &RaidNaxxTriggerContext::kelthuzad;
 
@@ -71,6 +74,14 @@ private:
 
     static Trigger* sapphiron_ground(PlayerbotAI* botAI) { return new SapphironGroundTrigger(botAI); }
     static Trigger* sapphiron_flight(PlayerbotAI* botAI) { return new SapphironFlightTrigger(botAI); }
+    static Trigger* sapphiron_frost_resistance(PlayerbotAI* botAI)
+    {
+        return new BossFrostResistanceTrigger(botAI, "sapphiron");
+    }
+    static Trigger* sapphiron_frost_totem(PlayerbotAI* botAI)
+    {
+        return new BossFrostResistanceTotemTrigger(botAI, "sapphiron");
+    }
     static Trigger* kelthuzad(PlayerbotAI* botAI) { return new KelthuzadTrigger(botAI); }
     static Trigger* anubrekhan(PlayerbotAI* botAI) { return new AnubrekhanTrigger(botAI); }
     static Trigger* faerlina(PlayerbotAI* botAI) { return new FaerlinaTrigger(botAI); }

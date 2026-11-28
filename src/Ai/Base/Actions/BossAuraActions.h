@@ -40,6 +40,20 @@ private:
     std::string bossName;
 };
 
+class BossFrostResistanceTotemAction : public Action
+{
+public:
+    BossFrostResistanceTotemAction(PlayerbotAI* botAI, std::string const bossName)
+        : Action(botAI, bossName + " frost resistance totem action"), bossName(bossName)
+    {
+    }
+    bool Execute(Event event) override;
+    bool isUseful() override;
+
+private:
+    std::string bossName;
+};
+
 class BossNatureResistanceAction : public Action
 {
 public:

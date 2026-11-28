@@ -8,6 +8,7 @@
 #include "HunterBuffStrategies.h"
 #include "PaladinBuffStrategies.h"
 #include "Playerbots.h"
+#include "TotemsShamanStrategy.h"
 #include "Unit.h"
 
 bool BossFireResistanceTrigger::IsActive()
@@ -110,6 +111,58 @@ bool BossFrostResistanceTrigger::IsActive()
     }
 
     return false;
+}
+
+namespace
+{
+    bool KnowsFrostResistanceAura(Player* player)
+    {
+        return player->HasActiveSpell(SPELL_FROST_RESISTANCE_AURA_RANK_5) ||
+               player->HasActiveSpell(SPELL_FROST_RESISTANCE_AURA_RANK_4) ||
+               player->HasActiveSpell(SPELL_FROST_RESISTANCE_AURA_RANK_3) ||
+               player->HasActiveSpell(SPELL_FROST_RESISTANCE_AURA_RANK_2) ||
+               player->HasActiveSpell(SPELL_FROST_RESISTANCE_AURA_RANK_1);
+    }
+
+    bool KnowsFrostResistanceTotem(Player* player)
+    {
+        for (uint32 spellId : FROST_RESISTANCE_TOTEM)
+        {
+            if (player->HasActiveSpell(spellId))
+                return true;
+        }
+        return false;
+    }
+}
+
+bool BossFrostResistanceTotemTrigger::IsActive()
+{
+    if (bot->getClass() != CLASS_SHAMAN)
+        return false;
+
+    FrostResistanceTotemStrategy frostResistanceTotemStrategy(botAI);
+    if (botAI->HasStrategy(frostResistanceTotemStrategy.getName(), BotState::BOT_STATE_COMBAT))
+        return false;
+
+    Unit* boss = AI_VALUE2(Unit*, "find target", bossName);
+    if (!boss || !boss->IsAlive() || boss->IsFriendlyTo(bot))
+        return false;
+
+    if (!KnowsFrostResistanceTotem(bot))
+        return false;
+
+    Group* group = bot->GetGroup();
+    if (!group || !group->isRaidGroup())
+        return false;
+
+    for (GroupReference* gref = group->GetFirstMember(); gref; gref = gref->next())
+    {
+        Player* member = gref->GetSource();
+        if (member && member->IsAlive() && member->getClass() == CLASS_PALADIN && KnowsFrostResistanceAura(member))
+            return false;
+    }
+
+    return true;
 }
 
 bool BossNatureResistanceTrigger::IsActive()

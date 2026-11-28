@@ -22,6 +22,7 @@
 #include "Timer.h"
 #include <array>
 #include <string>
+#include <vector>
 
 class Aura;
 
@@ -282,27 +283,13 @@ public:
 
         return getMSTime() - _last_land_ms <= POSITION_TIME_AFTER_LANDED;
     }
-    bool WaitForExplosion()
-    {
-        if (!IsPhaseFlight())
-            return false;
-
-        Group* group = bot->GetGroup();
-        if (!group)
-            return false;
-
-        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-        {
-            Player* member = ref->GetSource();
-            if (member &&
-                (NaxxSpellIds::HasAnyAura(member, {NaxxSpellIds::Icebolt10, NaxxSpellIds::Icebolt25}) ||
-                 botAI->HasAura("icebolt", member, false, false, -1, true)))
-            {
-                return true;
-            }
-        }
-        return false;
-    }
+    // In the air with at least one ice block standing: Frost Breath is coming.
+    bool InIceboltWindow();
+    // The spot behind the nearest ice block, seen from Sapphiron.
+    bool FindHideSpot(Position& dest);
+    bool IsFrozen() const { return NaxxSpellIds::HasAnyAura(bot, {NaxxSpellIds::Icebolt10, NaxxSpellIds::Icebolt25}); }
+    // A melee spot on Sapphiron's flank, out of Cleave and Tail Sweep; false when already on one.
+    bool FindFlankSpot(Position& dest);
     bool FindPosToAvoidChill(std::vector<float>& dest)
     {
         Aura* aura = NaxxSpellIds::GetAnyAura(bot, {NaxxSpellIds::Chill10, NaxxSpellIds::Chill25});
@@ -358,8 +345,14 @@ private:
         _unit = nullptr;
         _was_flying = false;
         _last_land_ms = 0;
+        _iceBlocks.clear();
+        _iceBlocksCheckMs = 0;
     }
+    void RefreshIceBlocks();
 
+    static constexpr uint32 ICE_BLOCK_CHECK_INTERVAL_MS = 250;
+    std::vector<Position> _iceBlocks;
+    uint32 _iceBlocksCheckMs = 0;
     const uint32 POSITION_TIME_AFTER_LANDED = 5000;
     Unit* _unit = nullptr;
     bool _was_flying = false;

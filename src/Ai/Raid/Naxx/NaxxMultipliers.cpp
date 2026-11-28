@@ -174,6 +174,11 @@ float SapphironGenericMultiplier::GetValue(Action* action)
     if (dynamic_cast<CastDeathGripAction*>(action) || dynamic_cast<CombatFormationMoveAction*>(action))
         return 0.0f;
 
+    // Until Frost Breath lands, nothing else may walk a bot out from behind its ice block.
+    if (dynamic_cast<MovementAction*>(action) && !dynamic_cast<SapphironFlightPositionAction*>(action) &&
+        helper.InIceboltWindow())
+        return 0.0f;
+
     return 1.0f;
 }
 

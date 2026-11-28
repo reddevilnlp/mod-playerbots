@@ -8,6 +8,7 @@
 #define PLAYERBOTS_NAXXACTIONCONTEXT_H
 
 #include "Action.h"
+#include "BossAuraActions.h"
 #include "NamedObjectContext.h"
 #include "NaxxActions.h"
 
@@ -37,6 +38,8 @@ public:
 
         creators["sapphiron ground position"] = &RaidNaxxActionContext::sapphiron_ground_position;
         creators["sapphiron flight position"] = &RaidNaxxActionContext::sapphiron_flight_position;
+        creators["sapphiron frost resistance action"] = &RaidNaxxActionContext::sapphiron_frost_resistance;
+        creators["sapphiron frost resistance totem action"] = &RaidNaxxActionContext::sapphiron_frost_totem;
 
         creators["kel'thuzad choose target"] = &RaidNaxxActionContext::kelthuzad_choose_target;
         creators["kel'thuzad position"] = &RaidNaxxActionContext::kelthuzad_position;
@@ -77,6 +80,14 @@ private:
     // SapphironGroundMainTankPositionAction(botAI); }
     static Action* sapphiron_ground_position(PlayerbotAI* botAI) { return new SapphironGroundPositionAction(botAI); }
     static Action* sapphiron_flight_position(PlayerbotAI* botAI) { return new SapphironFlightPositionAction(botAI); }
+    static Action* sapphiron_frost_resistance(PlayerbotAI* botAI)
+    {
+        return new BossFrostResistanceAction(botAI, "sapphiron");
+    }
+    static Action* sapphiron_frost_totem(PlayerbotAI* botAI)
+    {
+        return new BossFrostResistanceTotemAction(botAI, "sapphiron");
+    }
     // static Action* sapphiron_avoid_chill(PlayerbotAI* botAI) { return new SapphironAvoidChillAction(botAI); }
     static Action* kelthuzad_choose_target(PlayerbotAI* botAI) { return new KelthuzadChooseTargetAction(botAI); }
     static Action* kelthuzad_position(PlayerbotAI* botAI) { return new KelthuzadPositionAction(botAI); }

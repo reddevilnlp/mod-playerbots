@@ -10,6 +10,11 @@
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 
+namespace
+{
+    constexpr float HIDE_SPOT_REACHED = 1.0f;
+}
+
 bool SapphironGroundPositionAction::Execute(Event /*event*/)
 {
     if (!helper.UpdateBossAI())
@@ -23,27 +28,11 @@ bool SapphironGroundPositionAction::Execute(Event /*event*/)
 
         return false;
     }
+    if (IsNaxx40(bot))
+        return Naxx40Position();
+
     if (helper.JustLanded())
-    {
-        uint32 index = botAI->GetGroupSlotIndex(bot);
-        float start_angle = 0.85 * M_PI;
-        float offset_angle = M_PI * 0.02 * index;
-        float angle = start_angle + offset_angle;
-        float distance;
-        if (PlayerbotAI::IsRanged(bot))
-            distance = 35.0f;
-        else if (PlayerbotAI::IsHeal(bot))
-            distance = 30.0f;
-        else
-            distance = 5.0f;
-
-        float posX = helper.center.first + cos(angle) * distance;
-        float posY = helper.center.second + sin(angle) * distance;
-        if (MoveTo(NAXX_MAP_ID, posX, posY, helper.GENERIC_HEIGHT, false, false, false, false, MovementPriority::MOVEMENT_COMBAT))
-            return true;
-
-        return MoveInside(NAXX_MAP_ID, posX, posY, helper.GENERIC_HEIGHT, 2.0f, MovementPriority::MOVEMENT_COMBAT);
-    }
+        return MoveToLandingSpot();
     else
     {
         std::vector<float> dest;
@@ -51,58 +40,79 @@ bool SapphironGroundPositionAction::Execute(Event /*event*/)
             return MoveTo(NAXX_MAP_ID, dest[0], dest[1], dest[2], false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
     }
     return false;
+}
+
+bool SapphironGroundPositionAction::Naxx40Position()
+{
+    // Blizzard ticks for 3-4k on Naxx 40, so leaving it comes before everything else.
+    std::vector<float> dest;
+    if (helper.FindPosToAvoidChill(dest))
+        return MoveTo(NAXX_MAP_ID, dest[0], dest[1], dest[2], false, false, false, false,
+                      MovementPriority::MOVEMENT_COMBAT);
+
+    if (!PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsHeal(bot))
+    {
+        Unit* boss = AI_VALUE2(Unit*, "find target", "sapphiron");
+        if (!boss || boss->GetVictim() == bot)
+            return false;
+
+        Position flank;
+        if (helper.FindFlankSpot(flank))
+            return MoveTo(NAXX_MAP_ID, flank.GetPositionX(), flank.GetPositionY(), flank.GetPositionZ(), false,
+                          false, false, false, MovementPriority::MOVEMENT_COMBAT);
+
+        return false;
+    }
+
+    if (helper.JustLanded())
+        return MoveToLandingSpot();
+
+    return false;
+}
+
+bool SapphironGroundPositionAction::MoveToLandingSpot()
+{
+    uint32 index = botAI->GetGroupSlotIndex(bot);
+    float start_angle = 0.85 * M_PI;
+    float offset_angle = M_PI * 0.02 * index;
+    float angle = start_angle + offset_angle;
+    float distance;
+    if (PlayerbotAI::IsRanged(bot))
+        distance = 35.0f;
+    else if (PlayerbotAI::IsHeal(bot))
+        distance = 30.0f;
+    else
+        distance = 5.0f;
+
+    float posX = helper.center.first + cos(angle) * distance;
+    float posY = helper.center.second + sin(angle) * distance;
+    if (MoveTo(NAXX_MAP_ID, posX, posY, helper.GENERIC_HEIGHT, false, false, false, false,
+               MovementPriority::MOVEMENT_COMBAT))
+        return true;
+
+    return MoveInside(NAXX_MAP_ID, posX, posY, helper.GENERIC_HEIGHT, 2.0f, MovementPriority::MOVEMENT_COMBAT);
 }
 
 bool SapphironFlightPositionAction::Execute(Event /*event*/)
 {
-    if (!helper.UpdateBossAI())
+    if (!helper.UpdateBossAI() || helper.IsFrozen())
         return false;
 
-    if (helper.WaitForExplosion())
-        return MoveToNearestIcebolt();
-    else
+    Position hide;
+    if (helper.FindHideSpot(hide))
     {
-        std::vector<float> dest;
-        if (helper.FindPosToAvoidChill(dest))
-            return MoveTo(NAXX_MAP_ID, dest[0], dest[1], dest[2], false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
-    }
-    return false;
-}
+        // In cover: stay, and let the rest of the rotation cast.
+        if (bot->GetExactDist2d(hide.GetPositionX(), hide.GetPositionY()) <= HIDE_SPOT_REACHED)
+            return false;
 
-bool SapphironFlightPositionAction::MoveToNearestIcebolt()
-{
-    Group* group = bot->GetGroup();
-    if (!group)
-        return false;
-
-    Player* playerWithIcebolt = nullptr;
-    float minDistance;
-    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
-    {
-        Player* member = ref->GetSource();
-        if (NaxxSpellIds::HasAnyAura(member, {NaxxSpellIds::Icebolt10, NaxxSpellIds::Icebolt25}) ||
-            botAI->HasAura("icebolt", member, false, false, -1, true))
-        {
-            if (!playerWithIcebolt || minDistance > bot->GetDistance(member))
-            {
-                playerWithIcebolt = member;
-                minDistance = bot->GetDistance(member);
-            }
-        }
+        return MoveTo(NAXX_MAP_ID, hide.GetPositionX(), hide.GetPositionY(), hide.GetPositionZ(), false, false, false,
+                      false, MovementPriority::MOVEMENT_COMBAT);
     }
-    if (playerWithIcebolt)
-    {
-        Unit* boss = AI_VALUE2(Unit*, "find target", "sapphiron");
-        if (boss)
-        {
-            float angle = boss->GetAngle(playerWithIcebolt);
-            float posX = playerWithIcebolt->GetPositionX() + cos(angle) * 3.0f;
-            float posY = playerWithIcebolt->GetPositionY() + sin(angle) * 3.0f;
-            if (MoveTo(NAXX_MAP_ID, posX, posY, helper.GENERIC_HEIGHT, false, false, false, false, MovementPriority::MOVEMENT_COMBAT))
-                return true;
 
-            return MoveNear(playerWithIcebolt, 3.0f, MovementPriority::MOVEMENT_COMBAT);
-        }
-    }
+    std::vector<float> dest;
+    if (helper.FindPosToAvoidChill(dest))
+        return MoveTo(NAXX_MAP_ID, dest[0], dest[1], dest[2], false, false, false, false,
+                      MovementPriority::MOVEMENT_COMBAT);
+
     return false;
 }

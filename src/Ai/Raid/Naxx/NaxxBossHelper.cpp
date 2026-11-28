@@ -5,9 +5,14 @@
  */
 
 #include "NaxxBossHelper.h"
+#include "GameObject.h"
+#include "Group.h"
 #include "Playerbots.h"
 #include "SpellAuras.h"
 #include "Timer.h"
+#include <algorithm>
+#include <cmath>
+#include <list>
 #include <mutex>
 #include <unordered_map>
 
@@ -197,4 +202,120 @@ bool HeiganBossHelper::CanStandStillFor(uint32 ms)
     if (!ShouldDance())
         return true;
     return IsAtWaypoint(GetSafeWaypoint()) && GetMsUntilNextEruption() > ms;
+}
+
+namespace
+{
+    constexpr uint32 GO_SAPPHIRON_ICE_BLOCK = 181247;
+    constexpr float ICE_BLOCK_SEARCH_RANGE = 100.0f;
+    // A dead member's body keeps shielding from where it lies, until it is released.
+    constexpr float ICE_BLOCK_BODY_RANGE = 2.0f;
+    // Frost Explosion spares a target with a block on the line to Sapphiron (2yd wide) within 10yd.
+    constexpr float HIDE_DISTANCE_BEHIND_BLOCK = 3.5f;
+    constexpr float FLANK_MIN_ANGLE = M_PI / 3.0f;
+    constexpr float FLANK_MAX_ANGLE = 2.0f * M_PI / 3.0f;
+    constexpr float FLANK_MELEE_MARGIN = 1.0f;
+}
+
+void SapphironBossHelper::RefreshIceBlocks()
+{
+    uint32 const now = getMSTime();
+    if (_iceBlocksCheckMs && getMSTimeDiff(_iceBlocksCheckMs, now) < ICE_BLOCK_CHECK_INTERVAL_MS)
+        return;
+
+    _iceBlocksCheckMs = now;
+    _iceBlocks.clear();
+    if (!IsPhaseFlight())
+        return;
+
+    Group* group = bot->GetGroup();
+    if (!group)
+        return;
+
+    // A frozen member shields as soon as the bolt lands; the Ice Block object only spawns with the
+    // next bolt, and on Naxx 40 the bolt often kills its target, which takes the aura with it.
+    std::vector<Player*> bodies;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || !member->IsInWorld() || member->GetMapId() != bot->GetMapId() ||
+            member->HasPlayerFlag(PLAYER_FLAGS_GHOST))
+            continue;
+
+        if (member->IsAlive())
+        {
+            if (NaxxSpellIds::HasAnyAura(member, {NaxxSpellIds::Icebolt10, NaxxSpellIds::Icebolt25}))
+                _iceBlocks.push_back(member->GetPosition());
+        }
+        else
+            bodies.push_back(member);
+    }
+
+    if (bodies.empty())
+        return;
+
+    std::list<GameObject*> blocks;
+    bot->GetGameObjectListWithEntryInGrid(blocks, GO_SAPPHIRON_ICE_BLOCK, ICE_BLOCK_SEARCH_RANGE);
+    for (GameObject* block : blocks)
+    {
+        if (!block || !block->isSpawned())
+            continue;
+
+        for (Player* body : bodies)
+        {
+            if (body->GetExactDist2d(block) <= ICE_BLOCK_BODY_RANGE)
+            {
+                _iceBlocks.push_back(body->GetPosition());
+                break;
+            }
+        }
+    }
+}
+
+bool SapphironBossHelper::InIceboltWindow()
+{
+    RefreshIceBlocks();
+    return !_iceBlocks.empty();
+}
+
+bool SapphironBossHelper::FindHideSpot(Position& dest)
+{
+    RefreshIceBlocks();
+    if (!_unit || _iceBlocks.empty())
+        return false;
+
+    Position const* nearest = nullptr;
+    float nearestDistance = 0.0f;
+    for (Position const& block : _iceBlocks)
+    {
+        float const distance = bot->GetExactDist2d(block.GetPositionX(), block.GetPositionY());
+        if (!nearest || distance < nearestDistance)
+        {
+            nearest = &block;
+            nearestDistance = distance;
+        }
+    }
+
+    float const angle = _unit->GetAngle(nearest->GetPositionX(), nearest->GetPositionY());
+    dest.Relocate(nearest->GetPositionX() + std::cos(angle) * HIDE_DISTANCE_BEHIND_BLOCK,
+                  nearest->GetPositionY() + std::sin(angle) * HIDE_DISTANCE_BEHIND_BLOCK, nearest->GetPositionZ());
+    return true;
+}
+
+bool SapphironBossHelper::FindFlankSpot(Position& dest)
+{
+    if (!_unit)
+        return false;
+
+    float const relative = Position::NormalizeOrientation(_unit->GetAngle(bot) - _unit->GetOrientation());
+    float const fromFront = std::min(relative, float(2.0f * M_PI) - relative);
+    if (fromFront >= FLANK_MIN_ANGLE && fromFront <= FLANK_MAX_ANGLE)
+        return false;
+
+    float const side = (botAI->GetGroupSlotIndex(bot) % 2 == 0) ? float(M_PI / 2.0f) : float(-M_PI / 2.0f);
+    float const angle = _unit->GetOrientation() + side;
+    float const distance = std::max(bot->GetMeleeRange(_unit) - FLANK_MELEE_MARGIN, 1.0f);
+    dest.Relocate(_unit->GetPositionX() + std::cos(angle) * distance,
+                  _unit->GetPositionY() + std::sin(angle) * distance, _unit->GetPositionZ());
+    return true;
 }

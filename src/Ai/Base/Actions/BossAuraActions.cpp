@@ -9,6 +9,7 @@
 #include "HunterBuffStrategies.h"
 #include "PaladinBuffStrategies.h"
 #include "PlayerbotAI.h"
+#include "TotemsShamanStrategy.h"
 
 const std::string ADD_STRATEGY_CHAR = "+";
 
@@ -37,6 +38,20 @@ bool BossFrostResistanceAction::Execute(Event /*event*/)
     PaladinFrostResistanceStrategy paladinFrostResistanceStrategy(botAI);
     botAI->ChangeStrategy(ADD_STRATEGY_CHAR + paladinFrostResistanceStrategy.getName(), BotState::BOT_STATE_COMBAT);
     botAI->DoSpecificAction("frost resistance aura", Event(), true);
+    return true;
+}
+
+bool BossFrostResistanceTotemAction::isUseful()
+{
+    BossFrostResistanceTotemTrigger bossFrostResistanceTotemTrigger(botAI, bossName);
+    return bossFrostResistanceTotemTrigger.IsActive();
+}
+
+bool BossFrostResistanceTotemAction::Execute(Event /*event*/)
+{
+    FrostResistanceTotemStrategy frostResistanceTotemStrategy(botAI);
+    botAI->ChangeStrategy(ADD_STRATEGY_CHAR + frostResistanceTotemStrategy.getName(), BotState::BOT_STATE_COMBAT);
+    botAI->DoSpecificAction("frost resistance totem", Event(), true);
     return true;
 }
 

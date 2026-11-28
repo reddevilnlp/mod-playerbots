@@ -185,6 +185,8 @@ public:
 
 protected:
     SapphironBossHelper helper;
+    bool Naxx40Position();
+    bool MoveToLandingSpot();
 };
 
 class SapphironFlightPositionAction : public MovementAction
@@ -195,7 +197,6 @@ public:
 
 protected:
     SapphironBossHelper helper;
-    bool MoveToNearestIcebolt();
 };
 
 // class SapphironAvoidChillAction : public MovementAction
