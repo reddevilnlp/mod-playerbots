@@ -101,15 +101,20 @@ bool ThaddiusMovePolarityAction::isUseful()
 
 bool ThaddiusMovePolarityAction::Execute(Event /*event*/)
 {
+    // Each charge pulses every 5s onto every opposite-charge player in 13yd, and the hit test adds both combat
+    // reaches, so two players closer than ~16yd hurt each other. The two sides sit on one line through Thaddius
+    // (3513.84, -2926.55; combat reach 10): melee 11yd out, still inside his ~12.8yd melee range, so the two
+    // melee stacks are 22yd apart; ranged 24yd out, 35yd from the far melee, so healers reach both tanks.
+    // The old melee spots were 16.3yd apart and a 40-man raid crowding them crossed charges on every shift.
     std::vector<std::pair<float, float>> position = {
         // left melee
-        {3508.29f, -2920.12f},
+        {3506.53f, -2918.33f},
         // left ranged
-        {3501.72f, -2913.36f},
+        {3497.88f, -2908.62f},
         // right melee
-        {3519.74f, -2931.69f},
+        {3521.15f, -2934.77f},
         // right ranged
-        {3524.32f, -2936.26f},
+        {3529.80f, -2944.48f},
         // center melee
         {3512.19f, -2928.58f},
         // center ranged
