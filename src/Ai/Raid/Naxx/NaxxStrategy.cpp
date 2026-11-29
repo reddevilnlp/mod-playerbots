@@ -44,6 +44,10 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         })
     );
 
+    triggers.push_back(new TriggerNode("kel'thuzad detonate mana",
+        { NextAction("kel'thuzad detonate mana", ACTION_EMERGENCY + 2) }
+    ));
+
     // Anub'Rekhan
     triggers.push_back(new TriggerNode("anub'rekhan",
         { NextAction("anub'rekhan position", ACTION_RAID + 1) }

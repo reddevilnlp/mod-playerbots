@@ -7,6 +7,13 @@
 #include "NaxxActions.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
+#include <iterator>
+
+namespace
+{
+    // Mana Detonation splashes the raid around the target; 15yd keeps everyone clear of it.
+    constexpr float KELTHUZAD_DETONATE_ESCAPE_DISTANCE = 15.0f;
+}
 
 bool KelthuzadChooseTargetAction::Execute(Event /*event*/)
 {
@@ -136,17 +143,7 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
             }
             else if (PlayerbotAI::IsRanged(bot))
             {
-                uint32 index = botAI->GetRangedIndex(bot);
-                if (index < 8)
-                {
-                    distance = 20.0f;
-                    angle = index * M_PI / 4;
-                }
-                else
-                {
-                    distance = 32.0f;
-                    angle = (index - 8) * M_PI / 4;
-                }
+                GetRangedSpot(botAI->GetRangedIndex(bot), distance, angle);
                 float dx, dy;
                 dx = helper.center.first + cos(angle) * distance;
                 dy = helper.center.second + sin(angle) * distance;
@@ -181,4 +178,73 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
         }
     }
     return false;
+}
+
+void KelthuzadPositionAction::GetRangedSpot(int32 index, float& distance, float& angle) const
+{
+    if (index < 0)
+        index = 0;
+
+    if (!IsNaxx40(bot))
+    {
+        distance = index < 8 ? 20.0f : 32.0f;
+        angle = (index % 8) * M_PI / 4;
+        return;
+    }
+
+    // Frost Blast chains and Mana Detonation splash within ~10yd: rings with ~12.5yd between spots.
+    struct Ring
+    {
+        float radius;
+        int32 spots;
+    };
+    static constexpr Ring rings[] = {{18.0f, 9}, {28.0f, 14}, {38.0f, 19}};
+    for (Ring const& ring : rings)
+    {
+        if (index < ring.spots)
+        {
+            distance = ring.radius;
+            angle = index * 2.0f * M_PI / ring.spots;
+            return;
+        }
+        index -= ring.spots;
+    }
+
+    Ring const& outer = rings[std::size(rings) - 1];
+    distance = outer.radius;
+    angle = (index % outer.spots + 0.5f) * 2.0f * M_PI / outer.spots;
+}
+
+bool KelthuzadDetonateManaAction::Execute(Event /*event*/)
+{
+    Group* group = bot->GetGroup();
+    if (!group)
+        return false;
+
+    Player* nearest = nullptr;
+    float nearestDistance = KELTHUZAD_DETONATE_ESCAPE_DISTANCE;
+    for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+    {
+        Player* member = ref->GetSource();
+        if (!member || member == bot || !member->IsAlive() || !member->IsInWorld() ||
+            member->GetMapId() != bot->GetMapId())
+            continue;
+
+        float const distance = bot->GetExactDist2d(member);
+        if (distance < nearestDistance)
+        {
+            nearest = member;
+            nearestDistance = distance;
+        }
+    }
+    if (!nearest)
+        return false;
+
+    float const step = KELTHUZAD_DETONATE_ESCAPE_DISTANCE - nearestDistance;
+    // Out toward the wall first: the raid is inside the rings.
+    Unit* kelthuzad = AI_VALUE2(Unit*, "find target", "kel'thuzad");
+    if (kelthuzad && nearest->GetExactDist2d(kelthuzad) > bot->GetExactDist2d(kelthuzad))
+        return MoveAway(kelthuzad, step);
+
+    return MoveAway(nearest, step);
 }

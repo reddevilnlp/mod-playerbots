@@ -40,6 +40,7 @@ public:
         creators["sapphiron frost resistance totem trigger"] = &RaidNaxxTriggerContext::sapphiron_frost_totem;
 
         creators["kel'thuzad"] = &RaidNaxxTriggerContext::kelthuzad;
+        creators["kel'thuzad detonate mana"] = &RaidNaxxTriggerContext::kelthuzad_detonate_mana;
 
         creators["anub'rekhan"] = &RaidNaxxTriggerContext::anubrekhan;
         creators["faerlina"] = &RaidNaxxTriggerContext::faerlina;
@@ -83,6 +84,7 @@ private:
         return new BossFrostResistanceTotemTrigger(botAI, "sapphiron");
     }
     static Trigger* kelthuzad(PlayerbotAI* botAI) { return new KelthuzadTrigger(botAI); }
+    static Trigger* kelthuzad_detonate_mana(PlayerbotAI* botAI) { return new KelthuzadDetonateManaTrigger(botAI); }
     static Trigger* anubrekhan(PlayerbotAI* botAI) { return new AnubrekhanTrigger(botAI); }
     static Trigger* faerlina(PlayerbotAI* botAI) { return new FaerlinaTrigger(botAI); }
     static Trigger* maexxna(PlayerbotAI* botAI) { return new MaexxnaTrigger(botAI); }

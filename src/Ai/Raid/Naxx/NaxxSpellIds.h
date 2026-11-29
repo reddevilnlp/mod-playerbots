@@ -85,6 +85,8 @@ namespace NaxxSpellIds
     // Visuals
     SPELL_SAPPHIRON_DIES            = 29357
 */
+    // Kel'Thuzad
+    static constexpr uint32 DetonateMana = 27819;
     // Gluth
     static constexpr uint32 Decimate10 = 28374;
     static constexpr uint32 Decimate25 = 54426;

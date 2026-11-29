@@ -114,6 +114,13 @@ private:
     KelthuzadBossHelper helper;
 };
 
+class KelthuzadDetonateManaTrigger : public Trigger
+{
+public:
+    KelthuzadDetonateManaTrigger(PlayerbotAI* botAI) : Trigger(botAI, "kel'thuzad detonate mana") {}
+    bool IsActive() override;
+};
+
 class AnubrekhanTrigger : public Trigger
 {
 public:

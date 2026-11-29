@@ -169,6 +169,8 @@ bool GluthMainTankMortalWoundTrigger::IsActive()
 
 bool KelthuzadTrigger::IsActive() { return helper.UpdateBossAI(); }
 
+bool KelthuzadDetonateManaTrigger::IsActive() { return bot->HasAura(NaxxSpellIds::DetonateMana); }
+
 bool AnubrekhanTrigger::IsActive() {
     Unit* boss = AI_VALUE2(Unit*, "find target", "anub'rekhan");
     if (!boss)

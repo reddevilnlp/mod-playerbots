@@ -224,6 +224,15 @@ public:
 
 private:
     KelthuzadBossHelper helper;
+    void GetRangedSpot(int32 index, float& distance, float& angle) const;
+};
+
+// Detonate Mana burns 10% of the target's mana and hits everyone around it for ten times that.
+class KelthuzadDetonateManaAction : public MovementAction
+{
+public:
+    KelthuzadDetonateManaAction(PlayerbotAI* botAI) : MovementAction(botAI, "kel'thuzad detonate mana") {}
+    bool Execute(Event event) override;
 };
 
 class AnubrekhanChooseTargetAction : public AttackAction
