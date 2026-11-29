@@ -40,6 +40,8 @@ struct OpeningControl : DataMap::Base
     uint32 lastMusterPoll = 0;
     uint32 restingSince = 0;
     bool rebuffStarted = false;
+    // Latched once the raid first stands inside the gate; DungeonClear stops escorting it there.
+    bool roomReached = false;
 };
 
 struct MusterStatus

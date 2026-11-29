@@ -398,9 +398,13 @@ float FourHorsemen40OpeningMultiplier::GetValue(Action* action)
         return 1.0f;
 
     std::string const name = action->getName();
-    // DungeonClear can engage Mograine from a previously completed muster.
+    // DungeonClear's objective musters the raid through the gate; its followers otherwise trail the tank
+    // outside the room. Once the raid is inside, its next step would engage Mograine ahead of the staged pull.
     if (name == "dungeon clear objective arrive")
-        return 0.0f;
+        return control->coordinator && control->phase == OpeningPhase::Muster && !control->roomReached &&
+                       GetOpeningControl(bot)
+                   ? 1.0f
+                   : 0.0f;
     if (!control->coordinator)
         return 1.0f;
 

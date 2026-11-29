@@ -2164,11 +2164,13 @@ bool FourHorsemen40PrepareOpeningAction::Execute(Event /*event*/)
             control->group == group && control->coordinator && control->phase == OpeningPhase::Muster;
         uint32 const restingSince = continuingMuster ? control->restingSince : 0;
         bool const rebuffStarted = continuingMuster && control->rebuffStarted;
+        bool const roomReached = continuingMuster && control->roomReached;
         *control = {};
         control->group = group;
         control->coordinator = bot->GetGUID();
         control->restingSince = restingSince;
         control->rebuffStarted = rebuffStarted;
+        control->roomReached = roomReached;
     }
     uint32 const now = getMSTime();
     control->lastDrive = now;
@@ -2181,6 +2183,7 @@ bool FourHorsemen40PrepareOpeningAction::Execute(Event /*event*/)
         control->lastMusterPoll = now;
         MusterStatus const muster = ReadMuster(bot);
         control->rebuffStarted |= muster.rebuffing;
+        control->roomReached |= muster.roomReady;
         if (!muster.roomReady || muster.rebuffing)
             return false;
 
