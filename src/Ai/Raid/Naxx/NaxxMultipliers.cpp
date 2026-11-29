@@ -288,13 +288,13 @@ float AnubrekhanGenericMultiplier::GetValue(Action* action)
     if (!boss)
         return 1.0f;
 
-    if (NaxxSpellIds::HasAnyAura(
-            boss, {NaxxSpellIds::LocustSwarm10, NaxxSpellIds::LocustSwarm10Alt, NaxxSpellIds::LocustSwarm25}) ||
-        botAI->HasAura("locust swarm", boss))
-    {
-        if (dynamic_cast<FleeAction*>(action))
-            return 0.0f;
-    }
+    if (dynamic_cast<FleeAction*>(action) && IsAnubrekhanLocustSwarm(boss))
+        return 0.0f;
+
+    // "anub'rekhan choose target" picks the damage dealers' targets: Crypt Guards first.
+    if (!PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsHeal(bot) && dynamic_cast<DpsAssistAction*>(action))
+        return 0.0f;
+
     return 1.0f;
 }
 

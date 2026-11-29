@@ -104,7 +104,6 @@ namespace NaxxSpellIds
 */
     // Anub'Rekhan
     static constexpr uint32 LocustSwarm10 = 28785;
-    static constexpr uint32 LocustSwarm10Alt = 28786;
     static constexpr uint32 LocustSwarm25 = 54021;  // 25-man Locust Swarm
 /*
     SPELL_IMPALE                    = 28783,

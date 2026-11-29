@@ -242,6 +242,7 @@ class AnubrekhanChooseTargetAction : public AttackAction
 {
 public:
     AnubrekhanChooseTargetAction(PlayerbotAI* botAI) : AttackAction(botAI, "anub'rekhan choose target") {}
+    bool isUseful() override;
     bool Execute(Event event) override;
 };
 

@@ -35,6 +35,28 @@ inline bool IsNaxx40(Player const* bot)
            bot->GetMap()->GetDifficulty() == RAID_DIFFICULTY_10MAN_HEROIC;
 }
 
+// The living assist tank index of the bot when it is below slots, else -1.
+inline int32 GetAssistTankSlot(Player* bot, uint8 slots)
+{
+    for (uint8 index = 0; index < slots; ++index)
+    {
+        if (PlayerbotAI::IsAssistTankOfIndex(bot, index, true))
+            return index;
+    }
+    return -1;
+}
+
+// Locust Swarm is a 3 s cast and then a 16 s self aura. Impale is a 1 s generic cast too, so only the spell counts.
+inline bool IsAnubrekhanLocustSwarm(Unit* boss)
+{
+    if (NaxxSpellIds::HasAnyAura(boss, {NaxxSpellIds::LocustSwarm10, NaxxSpellIds::LocustSwarm25}))
+        return true;
+
+    Spell const* spell = boss ? boss->GetCurrentSpell(CURRENT_GENERIC_SPELL) : nullptr;
+    return spell && NaxxSpellIds::MatchesAnySpellId(spell->m_spellInfo,
+                                                    {NaxxSpellIds::LocustSwarm10, NaxxSpellIds::LocustSwarm25});
+}
+
 template <class BossAiType>
 class GenericBossHelper : public AiObject
 {
