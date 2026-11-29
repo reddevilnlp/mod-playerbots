@@ -12,6 +12,7 @@
 #include "ObjectMgr.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
+#include "RaidMaterialLoot.h"
 
 bool LootRollAction::Execute(Event /*event*/)
 {
@@ -48,8 +49,10 @@ bool LootRollAction::Execute(Event /*event*/)
 
         ItemUsage usage = AI_VALUE2(ItemUsage, "item usage", itemUsageParam);
 
+        if (RaidMaterialLoot::Rule const* materialRule = RaidMaterialLoot::FindRule(itemId))
+            vote = RaidMaterialLoot::ShouldNeed(*materialRule, bot, *roll) ? NEED : PASS;
         // Armor Tokens are classed as MISC JUNK (Class 15, Subclass 0), luckily no other items I found have class bits and epic quality.
-        if (proto->Class == ITEM_CLASS_MISC && proto->SubClass == ITEM_SUBCLASS_JUNK && proto->Quality == ITEM_QUALITY_EPIC)
+        else if (proto->Class == ITEM_CLASS_MISC && proto->SubClass == ITEM_SUBCLASS_JUNK && proto->Quality == ITEM_QUALITY_EPIC)
         {
             if (CanBotUseToken(proto, bot))
                 vote = NEED; // Eligible for "Need"
@@ -175,6 +178,10 @@ bool MasterLootRollAction::Execute(Event event)
     p >> randomPropertyId;  // item random property ID
     p >> count;             // items in stack
     p >> timeout;           // the countdown time to choose "need" or "greed"
+
+    // The periodic "loot roll" applies the raid material policy, which needs the group's roll state.
+    if (RaidMaterialLoot::FindRule(itemId))
+        return false;
 
     ItemTemplate const* proto = sObjectMgr->GetItemTemplate(itemId);
     if (!proto)
