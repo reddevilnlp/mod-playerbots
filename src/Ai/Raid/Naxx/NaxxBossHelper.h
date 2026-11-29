@@ -448,6 +448,11 @@ class LoathebBossHelper : public AiObject
 public:
     const std::pair<float, float> mainTankPos = {2877.57f, -3967.00f};
     const std::pair<float, float> rangePos = {2896.96f, -3980.61f};
+    static constexpr float DoomEmergencyHealthPct = 40.0f;
+    static constexpr float LowHealthPct = 50.0f;
+    static constexpr float HealerDpsMinManaPct = 40.0f;
+    static constexpr float SporeBossRange = 12.0f;
+    static constexpr int32 BloomRefreshMs = 10000;
     LoathebBossHelper(PlayerbotAI* botAI) : AiObject(botAI) {}
     bool UpdateBossAI()
     {
@@ -461,6 +466,25 @@ public:
             _unit = AI_VALUE2(Unit*, "find target", "loatheb");
 
         return _unit != nullptr;
+    }
+    Unit* GetBoss() const { return _unit; }
+    static bool HasCorruptedMind(Unit* unit)
+    {
+        return NaxxSpellIds::HasAnyAura(unit,
+                                        {NaxxSpellIds::CorruptedMindPriestDruid40, NaxxSpellIds::CorruptedMindPaladin40,
+                                         NaxxSpellIds::CorruptedMindShaman40, NaxxSpellIds::CorruptedMindPriest40});
+    }
+    static bool HasHealLockout(Unit* unit)
+    {
+        return NaxxSpellIds::HasAnyAura(
+            unit, {NaxxSpellIds::CorruptedMindLockPriestDruid40, NaxxSpellIds::CorruptedMindLockPaladin40,
+                   NaxxSpellIds::CorruptedMindLockShaman40, NaxxSpellIds::CorruptedMindLockPriest40});
+    }
+    // The heal that starts the lockout should be the largest the class has.
+    static bool IsBigHeal(std::string const& spell)
+    {
+        return spell == "greater heal" || spell == "prayer of healing" || spell == "healing touch" ||
+               spell == "holy light" || spell == "chain heal" || spell == "healing wave";
     }
 
 private:

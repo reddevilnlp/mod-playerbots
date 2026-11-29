@@ -112,6 +112,9 @@ float LoathebGenericMultiplier::GetValue(Action* action)
     {
         return 0.0f;
     }
+    if (IsNaxx40(bot))
+        return GetValue40(action);
+
     if (!dynamic_cast<CastHealingSpellAction*>(action))
         return 1.0f;
 
@@ -125,6 +128,39 @@ float LoathebGenericMultiplier::GetValue(Action* action)
         return 1.0f;
 
     return 0.0f;
+}
+
+float LoathebGenericMultiplier::GetValue40(Action* action)
+{
+    auto* spellAction = dynamic_cast<CastSpellAction*>(action);
+    if (!spellAction || !LoathebBossHelper::HasCorruptedMind(bot))
+        return 1.0f;
+
+    if (dynamic_cast<CastHealingSpellAction*>(action))
+    {
+        if (LoathebBossHelper::HasHealLockout(bot) || !LoathebBossHelper::IsBigHeal(spellAction->getSpell()))
+            return 0.0f;
+
+        // Inevitable Doom lands 10s after it is cast: keep the one heal for after the hit unless someone is dying.
+        if (bot->HasAura(NaxxSpellIds::InevitableDoom40))
+        {
+            Unit* target = action->GetTarget();
+            if (!target || target->GetHealthPct() > LoathebBossHelper::DoomEmergencyHealthPct)
+                return 0.0f;
+        }
+        return 1.0f;
+    }
+
+    // Any positive spell procs the lockout too (and refreshes it), so a healer casts nothing helpful but its heal.
+    if (!PlayerbotAI::IsHeal(bot))
+        return 1.0f;
+
+    uint32 spellId = AI_VALUE2(uint32, "spell id", spellAction->getSpell());
+    SpellInfo const* spellInfo = sSpellMgr->GetSpellInfo(spellId);
+    if (spellInfo && spellInfo->IsPositive())
+        return 0.0f;
+
+    return 1.0f;
 }
 
 float ThaddiusGenericMultiplier::GetValue(Action* action)

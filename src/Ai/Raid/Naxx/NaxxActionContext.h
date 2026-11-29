@@ -72,6 +72,9 @@ public:
 
         creators["loatheb position"] = &RaidNaxxActionContext::loatheb_position;
         creators["loatheb choose target"] = &RaidNaxxActionContext::loatheb_choose_target;
+        creators["loatheb 40 healer attack"] = &RaidNaxxActionContext::loatheb_40_healer_attack;
+        creators["loatheb 40 shadow protection potion"] = &RaidNaxxActionContext::loatheb_40_shadow_potion;
+        creators["loatheb shadow resistance action"] = &RaidNaxxActionContext::loatheb_shadow_resistance;
     }
 
 private:
@@ -179,6 +182,15 @@ private:
     //static Action* patchwerk_ranged_position(PlayerbotAI* botAI) { return new PatchwerkRangedPositionAction(botAI); }
     static Action* loatheb_position(PlayerbotAI* botAI) { return new LoathebPositionAction(botAI); }
     static Action* loatheb_choose_target(PlayerbotAI* botAI) { return new LoathebChooseTargetAction(botAI); }
+    static Action* loatheb_40_healer_attack(PlayerbotAI* botAI) { return new Loatheb40HealerAttackAction(botAI); }
+    static Action* loatheb_40_shadow_potion(PlayerbotAI* botAI)
+    {
+        return new Loatheb40ShadowProtectionPotionAction(botAI);
+    }
+    static Action* loatheb_shadow_resistance(PlayerbotAI* botAI)
+    {
+        return new BossShadowResistanceAction(botAI, "loatheb");
+    }
 };
 
 #endif

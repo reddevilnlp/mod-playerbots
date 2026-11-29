@@ -305,4 +305,34 @@ private:
     LoathebBossHelper helper;
 };
 
+class Loatheb40HealerIdleTrigger : public Trigger
+{
+public:
+    Loatheb40HealerIdleTrigger(PlayerbotAI* botAI) : Trigger(botAI, "loatheb 40 healer idle"), helper(botAI) {}
+    bool IsActive() override;
+
+private:
+    LoathebBossHelper helper;
+};
+
+class Loatheb40LowHealthTrigger : public Trigger
+{
+public:
+    Loatheb40LowHealthTrigger(PlayerbotAI* botAI) : Trigger(botAI, "loatheb 40 low health"), helper(botAI) {}
+    bool IsActive() override;
+
+private:
+    LoathebBossHelper helper;
+};
+
+class Loatheb40DoomTrigger : public Trigger
+{
+public:
+    Loatheb40DoomTrigger(PlayerbotAI* botAI) : Trigger(botAI, "loatheb 40 inevitable doom"), helper(botAI) {}
+    bool IsActive() override;
+
+private:
+    LoathebBossHelper helper;
+};
+
 #endif

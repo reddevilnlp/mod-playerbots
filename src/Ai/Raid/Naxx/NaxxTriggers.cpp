@@ -231,6 +231,22 @@ bool MaexxnaTrigger::IsActive()
 
 bool LoathebTrigger::IsActive() { return helper.UpdateBossAI(); }
 
+bool Loatheb40HealerIdleTrigger::IsActive()
+{
+    return PlayerbotAI::IsHeal(bot) && IsNaxx40(bot) && helper.UpdateBossAI() &&
+           bot->GetPowerPct(POWER_MANA) > LoathebBossHelper::HealerDpsMinManaPct;
+}
+
+bool Loatheb40LowHealthTrigger::IsActive()
+{
+    return bot->GetHealthPct() < LoathebBossHelper::LowHealthPct && IsNaxx40(bot) && helper.UpdateBossAI();
+}
+
+bool Loatheb40DoomTrigger::IsActive()
+{
+    return bot->HasAura(NaxxSpellIds::InevitableDoom40) && IsNaxx40(bot) && helper.UpdateBossAI();
+}
+
 bool ThaddiusPhasePetTrigger::IsActive()
 {
     if (!helper.UpdateBossAI())

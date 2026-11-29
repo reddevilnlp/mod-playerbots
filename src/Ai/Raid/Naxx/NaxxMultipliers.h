@@ -38,6 +38,9 @@ public:
 
 public:
     float GetValue(Action* action) override;
+
+private:
+    float GetValue40(Action* action);
 };
 
 class ThaddiusGenericMultiplier : public Multiplier

@@ -125,6 +125,20 @@ namespace NaxxSpellIds
 */
     // Loatheb
     static constexpr uint32 NecroticAura10 = 55593;
+    // Naxx 40: Corrupted Mind (29201) applies a per-class aura that procs on any positive spell into a lockout
+    // aura (override class script 4327); mod-individual-progression fizzles every heal while the lockout is up.
+    static constexpr uint32 CorruptedMindPriest40 = 29185;
+    static constexpr uint32 CorruptedMindPriestDruid40 = 29194;
+    static constexpr uint32 CorruptedMindPaladin40 = 29196;
+    static constexpr uint32 CorruptedMindShaman40 = 29198;
+    static constexpr uint32 CorruptedMindLockPriest40 = 29184;
+    static constexpr uint32 CorruptedMindLockPriestDruid40 = 29195;
+    static constexpr uint32 CorruptedMindLockPaladin40 = 29197;
+    static constexpr uint32 CorruptedMindLockShaman40 = 29199;
+    static constexpr uint32 InevitableDoom40 = 29204;
+    static constexpr uint32 FungalCreep40 = 29232;  // spore death: +50% crit, no threat, 10 yd
+    static constexpr uint32 ShadowProtectionPotion = 7242;
+    static constexpr uint32 GreaterShadowProtectionPotion = 17548;
 /*
     SPELL_NECROTIC_AURA                         = 55593,
     SPELL_SUMMON_SPORE                          = 29234,

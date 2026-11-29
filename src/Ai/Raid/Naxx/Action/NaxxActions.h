@@ -15,6 +15,7 @@
 #include "NaxxBossHelper.h"
 #include "PlayerbotAI.h"
 #include "Playerbots.h"
+#include "UseItemAction.h"
 
 class GrobbulusGoBehindAction : public MovementAction
 {
@@ -300,7 +301,29 @@ public:
     virtual bool Execute(Event event);
 
 private:
+    Unit* FindBloomSpore(GuidVector const& attackers, Unit* boss);
     LoathebBossHelper helper;
+};
+
+class Loatheb40HealerAttackAction : public Action
+{
+public:
+    Loatheb40HealerAttackAction(PlayerbotAI* botAI) : Action(botAI, "loatheb 40 healer attack"), helper(botAI) {}
+    bool Execute(Event event) override;
+    bool isUseful() override;
+
+private:
+    LoathebBossHelper helper;
+};
+
+class Loatheb40ShadowProtectionPotionAction : public UseItemAction
+{
+public:
+    Loatheb40ShadowProtectionPotionAction(PlayerbotAI* botAI)
+        : UseItemAction(botAI, "loatheb 40 shadow protection potion", true, "shadow protection potion")
+    {
+    }
+    bool isUseful() override;
 };
 
 //class PatchwerkRangedPositionAction : public MovementAction

@@ -216,6 +216,26 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         })
     );
 
+    triggers.push_back(new TriggerNode("loatheb shadow resistance trigger",
+        { NextAction("loatheb shadow resistance action", ACTION_RAID) }
+    ));
+
+    // Below the heal strategies' medium and critical heals, so a heal that is still allowed goes first.
+    triggers.push_back(new TriggerNode("loatheb 40 healer idle",
+        { NextAction("loatheb 40 healer attack", ACTION_NORMAL) }
+    ));
+
+    triggers.push_back(new TriggerNode("loatheb 40 low health",
+        {
+            NextAction("healthstone", ACTION_EMERGENCY + 2),
+            NextAction("healing potion", ACTION_EMERGENCY + 1)
+        })
+    );
+
+    triggers.push_back(new TriggerNode("loatheb 40 inevitable doom",
+        { NextAction("loatheb 40 shadow protection potion", ACTION_EMERGENCY + 3) }
+    ));
+
 }
 
 void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)

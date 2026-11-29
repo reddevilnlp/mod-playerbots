@@ -69,6 +69,10 @@ public:
         creators["gluth main tank mortal wound"] = &RaidNaxxTriggerContext::gluth_main_tank_mortal_wound;
 
         creators["loatheb"] = &RaidNaxxTriggerContext::loatheb;
+        creators["loatheb 40 healer idle"] = &RaidNaxxTriggerContext::loatheb_40_healer_idle;
+        creators["loatheb 40 low health"] = &RaidNaxxTriggerContext::loatheb_40_low_health;
+        creators["loatheb 40 inevitable doom"] = &RaidNaxxTriggerContext::loatheb_40_doom;
+        creators["loatheb shadow resistance trigger"] = &RaidNaxxTriggerContext::loatheb_shadow_resistance;
     }
 
 private:
@@ -177,6 +181,13 @@ private:
     static Trigger* gluth(PlayerbotAI* botAI) { return new GluthTrigger(botAI); }
     static Trigger* gluth_main_tank_mortal_wound(PlayerbotAI* botAI) { return new GluthMainTankMortalWoundTrigger(botAI); }
     static Trigger* loatheb(PlayerbotAI* botAI) { return new LoathebTrigger(botAI); }
+    static Trigger* loatheb_40_healer_idle(PlayerbotAI* botAI) { return new Loatheb40HealerIdleTrigger(botAI); }
+    static Trigger* loatheb_40_low_health(PlayerbotAI* botAI) { return new Loatheb40LowHealthTrigger(botAI); }
+    static Trigger* loatheb_40_doom(PlayerbotAI* botAI) { return new Loatheb40DoomTrigger(botAI); }
+    static Trigger* loatheb_shadow_resistance(PlayerbotAI* botAI)
+    {
+        return new BossShadowResistanceTrigger(botAI, "loatheb");
+    }
 };
 
 #endif
