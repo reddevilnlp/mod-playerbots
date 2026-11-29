@@ -115,6 +115,67 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         { NextAction("four horsemen attack in order", ACTION_RAID + 1) }
     ));
 
+    // four horsemen 40: the opening, then one planner and its jobs, in safety-then-control order
+    triggers.push_back(new TriggerNode("naxx40 horsemen prepare opening",
+        { NextAction("naxx40 horsemen prepare opening", ACTION_RAID + 3) }
+    ));
+
+    triggers.push_back(new TriggerNode("naxx40 horsemen stage pull holder",
+        { NextAction("naxx40 horsemen stage pull holder", ACTION_RAID + 4) }
+    ));
+
+    triggers.push_back(new TriggerNode("naxx40 horsemen coordinated pull",
+        { NextAction("naxx40 horsemen coordinated pull", ACTION_RAID + 5) }
+    ));
+
+    triggers.push_back(new TriggerNode("naxx40 horsemen restore stance",
+        { NextAction("naxx40 horsemen restore stance", ACTION_RAID + 1) }
+    ));
+
+    triggers.push_back(new TriggerNode("naxx40 horsemen tank world buffs",
+        { NextAction("naxx40 horsemen tank world buffs", ACTION_DEFAULT) }
+    ));
+
+    triggers.push_back(new TriggerNode("naxx40 horsemen opening eat",
+        { NextAction("naxx40 horsemen opening eat", ACTION_NORMAL) }
+    ));
+
+    triggers.push_back(new TriggerNode("naxx40 horsemen opening drink",
+        { NextAction("naxx40 horsemen opening drink", ACTION_NORMAL + 1) }
+    ));
+
+    triggers.push_back(new TriggerNode("four horsemen 40 assign",
+        { NextAction("four horsemen 40 assign", ACTION_RAID + 4.875f) }
+    ));
+
+    triggers.push_back(new TriggerNode("four horsemen 40 avoid void zone",
+        { NextAction("four horsemen 40 avoid void zone", ACTION_RAID + 4.75f) }
+    ));
+
+    triggers.push_back(new TriggerNode("four horsemen 40 soak meteor",
+        { NextAction("four horsemen 40 soak meteor", ACTION_RAID + 4.625f) }
+    ));
+
+    triggers.push_back(new TriggerNode("four horsemen 40 clear marks",
+        { NextAction("four horsemen 40 clear marks", ACTION_RAID + 4.5f) }
+    ));
+
+    triggers.push_back(new TriggerNode("four horsemen 40 cover rear tank",
+        { NextAction("four horsemen 40 cover rear tank", ACTION_RAID + 4.375f) }
+    ));
+
+    triggers.push_back(new TriggerNode("four horsemen 40 control tank",
+        { NextAction("four horsemen 40 control tank", ACTION_RAID + 4.25f) }
+    ));
+
+    triggers.push_back(new TriggerNode("four horsemen 40 position",
+        { NextAction("four horsemen 40 position", ACTION_RAID + 4.125f) }
+    ));
+
+    triggers.push_back(new TriggerNode("four horsemen 40 attack",
+        { NextAction("four horsemen 40 attack", ACTION_RAID + 4) }
+    ));
+
     // sapphiron
     triggers.push_back(new TriggerNode("sapphiron ground",
         { NextAction("sapphiron ground position", ACTION_RAID + 1) }
@@ -168,6 +229,8 @@ void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
     multipliers.push_back(new KelthuzadGenericMultiplier(botAI));
     multipliers.push_back(new AnubrekhanGenericMultiplier(botAI));
     multipliers.push_back(new FourHorsemenGenericMultiplier(botAI));
+    multipliers.push_back(new FourHorsemen40OpeningMultiplier(botAI));
+    multipliers.push_back(new FourHorsemen40Multiplier(botAI));
     // multipliers.push_back(new GothikGenericMultiplier(botAI));
     multipliers.push_back(new GluthGenericMultiplier(botAI));
 }

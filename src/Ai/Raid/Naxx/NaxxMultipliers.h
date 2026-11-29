@@ -120,4 +120,18 @@ private:
     GluthBossHelper helper;
 };
 
+class FourHorsemen40Multiplier : public Multiplier
+{
+public:
+    FourHorsemen40Multiplier(PlayerbotAI* botAI) : Multiplier(botAI, "four horsemen 40 control") {}
+    float GetValue(Action* action) override;
+};
+
+class FourHorsemen40OpeningMultiplier : public Multiplier
+{
+public:
+    FourHorsemen40OpeningMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "naxx40 horsemen opening control") {}
+    float GetValue(Action* action) override;
+};
+
 #endif

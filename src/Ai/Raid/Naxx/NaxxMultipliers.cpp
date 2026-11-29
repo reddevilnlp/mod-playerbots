@@ -5,11 +5,16 @@
  */
 
 #include "NaxxMultipliers.h"
+
 #include "ChooseTargetActions.h"
 #include "DKActions.h"
 #include "DruidActions.h"
 #include "DruidBearActions.h"
+#include "DruidShapeshiftActions.h"
+#include "EncounterHelpers.h"
 #include "FollowActions.h"
+#include "FourHorsemen40Helper.h"
+#include "FourHorsemen40Opening.h"
 #include "GenericSpellActions.h"
 #include "HunterActions.h"
 #include "MageActions.h"
@@ -250,6 +255,9 @@ float AnubrekhanGenericMultiplier::GetValue(Action* action)
 
 float FourHorsemenGenericMultiplier::GetValue(Action* action)
 {
+    if (IsNaxx40(bot))
+        return 1.0f;
+
     Unit* boss = AI_VALUE2(Unit*, "find target", "sir zeliek");
     if (!boss)
         return 1.0f;
@@ -321,5 +329,92 @@ float GluthGenericMultiplier::GetValue(Action* action)
         if (helper.IsZombieChow(target))
             return 0.0f;
     }
+    return 1.0f;
+}
+
+float FourHorsemen40Multiplier::GetValue(Action* action)
+{
+    using namespace FourHorsemen40;
+
+    if (!ActiveEncounter(bot) || dynamic_cast<AssignHorsemenAction*>(action) ||
+        dynamic_cast<FourHorsemen40JobAction*>(action))
+        return 1.0f;
+
+    bool const melee = dynamic_cast<MeleeAction*>(action) != nullptr;
+    if ((bot->IsInCombat() && dynamic_cast<MovementAction*>(action) && !melee) || IsTauntAction(action) ||
+        EncounterHelpers::IsAoeThreatAction(bot, action))
+        return 0.0f;
+    auto* tactics = static_cast<AssignHorsemenAction*>(context->GetAction(JobName(Job::Assign)));
+    if (dynamic_cast<CastHealingSpellAction*>(action))
+        return !tactics || tactics->AllowsGroupHeal(action->GetTarget()) ? 1.0f : 0.0f;
+    if (dynamic_cast<PetAttackAction*>(action))
+        return tactics && tactics->AllowsOffense(AI_VALUE(Unit*, "current target")) ? 1.0f : 0.0f;
+    if (tactics && tactics->HoldingRearCorner() && bot->getClass() == CLASS_DRUID &&
+        (dynamic_cast<CastCasterFormAction*>(action) || dynamic_cast<CastCancelBearFormAction*>(action) ||
+         dynamic_cast<CastCancelDireBearFormAction*>(action)))
+        return 0.0f;
+
+    Unit* target = action->GetTarget();
+    auto* cast = dynamic_cast<CastSpellAction*>(action);
+    if (cast && tactics && tactics->DamageWaitingAtCenter())
+        return 0.0f;
+    SpellInfo const* spell = cast ? sSpellMgr->GetSpellInfo(AI_VALUE2(uint32, "spell id", cast->getSpell())) : nullptr;
+    if (tactics && tactics->HoldingCorner() && spell)
+    {
+        if (spell->Id == SPELL_BATTLE_STANCE || spell->Id == SPELL_BERSERKER_STANCE ||
+            spell->Id == SPELL_BLOOD_PRESENCE || spell->Id == SPELL_UNHOLY_PRESENCE)
+            return 0.0f;
+        if (bot->getClass() == CLASS_DRUID && spell->HasAura(SPELL_AURA_MOD_SHAPESHIFT) &&
+            spell->Id != SPELL_BEAR_FORM && spell->Id != SPELL_DIRE_BEAR_FORM)
+            return 0.0f;
+    }
+
+    if (!melee && !(target && bot->IsValidAttackTarget(target)) && !(spell && !spell->IsPositive()))
+        return 1.0f;
+
+    if (!target || !bot->IsValidAttackTarget(target))
+        target = AI_VALUE(Unit*, "current target");
+    return tactics && tactics->AllowsOffense(target) ? 1.0f : 0.0f;
+}
+
+float FourHorsemen40OpeningMultiplier::GetValue(Action* action)
+{
+    using namespace FourHorsemen40Opening;
+    if (action->getName() == "world buff" && HasTankWorldBuffs(bot))
+        return 0.0f;
+    if (IsHorsemenActive(bot))
+    {
+        if (action->getName() == "dungeon clear recover stranded" ||
+            action->getName() == "dungeon clear assist camp combat" || dynamic_cast<CastBlinkBackAction*>(action) ||
+            dynamic_cast<CastDisengageAction*>(action))
+            return 0.0f;
+        return 1.0f;
+    }
+    if (!IsOpeningArea(bot))
+        return 1.0f;
+
+    OpeningControl const* control = GetRaidOpening(bot);
+    if (!control)
+        return 1.0f;
+
+    std::string const name = action->getName();
+    // DungeonClear can engage Mograine from a previously completed muster.
+    if (name == "dungeon clear objective arrive")
+        return 0.0f;
+    if (!control->coordinator)
+        return 1.0f;
+
+    bool const openingActive = GetOpeningControl(bot) != nullptr;
+    if (openingActive && control->phase == OpeningPhase::Muster)
+        return 1.0f;
+    if (openingActive && name == "dungeon clear recover stranded")
+        return 0.0f;
+    if (!IsInsideGate(*bot))
+        return 1.0f;
+    if (dynamic_cast<CastReachTargetSpellAction*>(action) || dynamic_cast<AttackAction*>(action) ||
+        dynamic_cast<PetAttackAction*>(action))
+        return 0.0f;
+    if (openingActive && (name == "open loot" || name == "loot" || dynamic_cast<MovementAction*>(action)))
+        return 0.0f;
     return 1.0f;
 }

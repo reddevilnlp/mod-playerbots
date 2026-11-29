@@ -9,7 +9,7 @@
 
 bool FourHorsemenAttractAlternativelyAction::Execute(Event /*event*/)
 {
-    if (!helper.UpdateBossAI())
+    if (IsNaxx40(bot) || !helper.UpdateBossAI())
         return false;
 
     helper.CalculatePosToGo(bot);
@@ -26,7 +26,7 @@ bool FourHorsemenAttractAlternativelyAction::Execute(Event /*event*/)
 
 bool FourHorsemenAttackInOrderAction::Execute(Event /*event*/)
 {
-    if (!helper.UpdateBossAI())
+    if (IsNaxx40(bot) || !helper.UpdateBossAI())
         return false;
 
     Unit* target = nullptr;

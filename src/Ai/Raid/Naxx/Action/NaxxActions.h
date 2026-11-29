@@ -9,6 +9,8 @@
 
 #include "Action.h"
 #include "AttackAction.h"
+#include "FoodActions.h"
+#include "FourHorsemen40Helper.h"
 #include "MovementActions.h"
 #include "NaxxBossHelper.h"
 #include "PlayerbotAI.h"
@@ -307,5 +309,261 @@ private:
 //    PatchwerkRangedPositionAction(PlayerbotAI* botAI) : MovementAction(botAI, "patchwerk ranged position") {}
 //    bool Execute(Event event) override;
 //};
+
+// Naxxramas 40 Four Horsemen. One planner per bot computes the tick's assignment; the job actions
+// run one part of it each, in their own relevance.
+namespace FourHorsemen40
+{
+class AssignHorsemenAction final : public MovementAction
+{
+    class HorsemenAttack final : public AttackAction
+    {
+    public:
+        explicit HorsemenAttack(PlayerbotAI* ai) : AttackAction(ai, JobName(Job::Attack)) {}
+        using AttackAction::Attack;
+    };
+
+    enum class MeteorResponse
+    {
+        Ignore,
+        Hold,
+        Move
+    };
+
+    enum class RearHealCast
+    {
+        Normal,
+        StopIfNeeded,
+        InstantOnly
+    };
+
+    struct TickPlan
+    {
+        Assignment assignment;
+        std::array<ObjectGuid, CornerCount> bosses;
+        ObjectGuid target;
+        Position position;
+        std::array<FourHorsemenMarkSource, CornerCount + 4> protectedMarks;
+        uint8 protectedMarkCount = 0;
+        bool dynamicDamage = false;
+        bool movingToWaitingPosition = false;
+        bool zeliekRanged = false;
+        std::array<Position, 2> const* zeliekLane = nullptr;
+        bool returningFromZeliek = false;
+        std::optional<std::size_t> zeliekRaidHealPad;
+        bool markRest = false;
+        bool centerMovement = false;
+        bool centerRetreat = false;
+        uint8 centerOrigin = NoCorner;
+        bool ready = false;
+        bool finished = false;
+    };
+
+public:
+    explicit AssignHorsemenAction(PlayerbotAI* ai);
+
+    bool isUseful() override;
+
+    bool Execute(Event /*event*/) override;
+
+    bool IsUseful(Job job) const;
+
+    bool Execute(Job job);
+
+    bool AllowsOffense(Unit const* target) const;
+
+    bool HoldingCorner() const;
+    bool HoldingRearCorner() const;
+    bool DamageWaitingAtCenter() const;
+    bool AllowsGroupHeal(Unit const* target) const;
+
+private:
+    bool PrepareCenter(Member& member, uint8 destination, uint8 marks, bool standby = false);
+
+    void LogCenter(char const* event, Member const& member) const;
+
+    bool MoveThroughCenter();
+
+    bool AvoidVoidZone();
+
+    Creature* Resolve(ObjectGuid guid) const;
+
+    InterruptedRearTank* InterruptedRearTankInPool() const;
+
+    std::span<FourHorsemenMarkSource const> ProtectedMarks() const;
+
+    void PrepareZeliekWrathAvoidance(RaidPlan& plan, Creature& zeliek);
+
+    void PlanZeliekRaidHealing(Member& member, Bosses const& bosses);
+
+    std::span<Position const> ZeliekApproachLane();
+
+    std::span<Position const> ZeliekRetreatLane() const;
+
+    std::string_view ZeliekRangedRetreatReason(RaidPlan const& plan, Creature const& zeliek);
+
+    bool TryDpsTarget(RaidPlan const& plan, Member& member, Creature* target, uint8 corner, bool ranged,
+                      Unit const* wrathVictim, bool finalZeliek);
+
+    void PlanDps(Member& member, Bosses const& bosses);
+
+    Bosses ResolveBosses() const;
+
+    bool ClearMarks();
+
+    bool SoakMeteor();
+
+    bool CoverRearTank();
+
+    bool IsRearExchangeHealer(RaidPlan const* plan) const;
+
+    bool CheckRearHealerMarks(Bosses const& bosses, RaidPlan const* plan) const;
+
+    bool FollowingRearExchangeHealerPath(std::span<FourHorsemenMarkSource const> avoid);
+
+    bool IsMovingAlongRearExchangeHealerPath() const;
+
+    Player* DoubleTargetedRearTank(ObjectGuid const& assignedTank) const;
+
+    bool AvoidRearExchangeHealerPool(bool helpingExchange);
+
+    bool MoveRearExchangeHealer(Player& tank, Position const* station, bool preparingExchange, bool needsApproach,
+                                float range, std::span<FourHorsemenMarkSource const> avoid,
+                                std::function<bool(Position const&)> const& usable);
+
+    bool DescendRearHealerReserve(Player& tank, std::span<FourHorsemenMarkSource const> avoid, Bosses const& bosses);
+
+    bool CoverEarlyRearTank();
+
+    bool MoveToZeliekHealingRange(Player& tank);
+
+    bool ControlScheduledRearTank(Creature& target, RaidPlan& plan);
+
+    bool ControlScheduledTank(Creature& target, RaidPlan& plan);
+
+    bool FollowingEarlyRearRoute(RaidPlan& plan, uint8 side);
+
+    bool ResumeEarlyRearApproach(RaidPlan& plan, uint8 side);
+
+    float EarlyRearApproachSeconds(RaidPlan const& plan) const;
+
+    bool ControlEarlyRearExchange(Creature& target, RaidPlan& plan);
+
+    bool ControlTank();
+
+    bool TakePosition();
+
+    bool WalkRearReturn(RaidPlan const& plan, Position const& point);
+
+    bool AttackAssignedHorseman();
+
+    bool HealRearTank(Player& tank, RearHealCast cast = RearHealCast::Normal, bool confirmCoverage = false);
+
+    MeteorResponse RespondToMeteor(Assignment const& assignment, Bosses const& bosses);
+
+    bool BuildFrontWarriorThreat(Creature& target, uint32 openingAt);
+
+    Position SpacedBlaumeuxPosition(Position const& center, float radius);
+
+    Position RearDestination(uint8 corner, Creature const* otherMark);
+
+    bool WalkTo(Position const& position, bool checkedGround = false);
+
+    void DropAttack();
+
+    TickPlan _tick;
+    uint8 _corner = NoCorner;
+    bool _holder = false;
+    bool _fighting = false;
+    bool _centerRouteBlocked = false;
+    uint32 _lastMeteorMove = 0;
+    std::optional<Position> _lastRearDestination;
+    Position _earlyRearHealerDestination;
+    ObjectGuid _earlyRearHealerPatient;
+    uint32 _earlyRearHealerSpline = 0;
+    uint32 _earlyRearHealerProbeAt = 0;
+    bool _earlyRearHealerCrossing = false;
+    uint8 _rearHealerDescentCorner = NoCorner;
+    std::array<uint32, ZeliekRaidHealPads.size()> _blockedZeliekHealAt{};
+    std::array<uint32, CornerCount> _lastDpsSearch{};
+    std::vector<FourHorsemenMarkSource> _zeliekWrathAvoid;
+    std::array<Position, 2> const* _zeliekEnteredLane = nullptr;
+    HorsemenAttack _attack;
+    FourHorsemen40Hazards _hazards;
+};
+}  // namespace FourHorsemen40
+
+class FourHorsemen40JobAction : public Action
+{
+public:
+    FourHorsemen40JobAction(PlayerbotAI* botAI, FourHorsemen40::Job job)
+        : Action(botAI, FourHorsemen40::JobName(job)), _job(job)
+    {
+    }
+    bool isUseful() override;
+    bool Execute(Event event) override;
+
+private:
+    FourHorsemen40::AssignHorsemenAction* GetPlanner() const;
+
+    FourHorsemen40::Job const _job;
+};
+
+class FourHorsemen40PrepareOpeningAction : public Action
+{
+public:
+    FourHorsemen40PrepareOpeningAction(PlayerbotAI* botAI) : Action(botAI, "naxx40 horsemen prepare opening") {}
+    bool isUseful() override;
+    bool Execute(Event event) override;
+};
+
+class FourHorsemen40StagePullHolderAction : public Action
+{
+public:
+    FourHorsemen40StagePullHolderAction(PlayerbotAI* botAI) : Action(botAI, "naxx40 horsemen stage pull holder") {}
+    bool isUseful() override;
+    bool Execute(Event event) override;
+};
+
+class FourHorsemen40CoordinatedPullAction : public Action
+{
+public:
+    FourHorsemen40CoordinatedPullAction(PlayerbotAI* botAI) : Action(botAI, "naxx40 horsemen coordinated pull") {}
+    bool isUseful() override;
+    bool Execute(Event event) override;
+};
+
+class FourHorsemen40RestoreStanceAction : public Action
+{
+public:
+    FourHorsemen40RestoreStanceAction(PlayerbotAI* botAI) : Action(botAI, "naxx40 horsemen restore stance") {}
+    bool isUseful() override;
+    bool Execute(Event event) override;
+};
+
+class FourHorsemen40TankWorldBuffsAction : public Action
+{
+public:
+    FourHorsemen40TankWorldBuffsAction(PlayerbotAI* botAI) : Action(botAI, "naxx40 horsemen tank world buffs") {}
+    bool isUseful() override;
+    bool Execute(Event event) override;
+};
+
+// Eat or drink to full inside the gate while the opening muster rests.
+template <class NativeAction>
+class FourHorsemen40OpeningRestAction : public NativeAction
+{
+public:
+    FourHorsemen40OpeningRestAction(PlayerbotAI* botAI, std::string const name, bool (*condition)(Player*))
+        : NativeAction(botAI), _name(name), _condition(condition)
+    {
+    }
+    std::string const getName() override { return _name; }
+    bool isUseful() override { return _condition(this->bot) && NativeAction::isUseful(); }
+
+private:
+    std::string const _name;
+    bool (*const _condition)(Player*);
+};
 
 #endif

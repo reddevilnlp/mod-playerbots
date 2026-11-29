@@ -8,6 +8,7 @@
 #define PLAYERBOTS_NAXXTRIGGERCONTEXT_H
 
 #include "BossAuraTriggers.h"
+#include "FourHorsemen40Opening.h"
 #include "NamedObjectContext.h"
 #include "NaxxTriggers.h"
 
@@ -33,6 +34,21 @@ public:
 
         creators["four horsemen attractors"] = &RaidNaxxTriggerContext::four_horsemen_attractors;
         creators["four horsemen except attractors"] = &RaidNaxxTriggerContext::four_horsemen_except_attractors;
+        creators["naxx40 horsemen prepare opening"] = &RaidNaxxTriggerContext::naxx40_horsemen_prepare_opening;
+        creators["naxx40 horsemen stage pull holder"] = &RaidNaxxTriggerContext::naxx40_horsemen_stage_pull_holder;
+        creators["naxx40 horsemen coordinated pull"] = &RaidNaxxTriggerContext::naxx40_horsemen_coordinated_pull;
+        creators["naxx40 horsemen restore stance"] = &RaidNaxxTriggerContext::naxx40_horsemen_restore_stance;
+        creators["naxx40 horsemen tank world buffs"] = &RaidNaxxTriggerContext::naxx40_horsemen_tank_world_buffs;
+        creators["naxx40 horsemen opening eat"] = &RaidNaxxTriggerContext::naxx40_horsemen_opening_eat;
+        creators["naxx40 horsemen opening drink"] = &RaidNaxxTriggerContext::naxx40_horsemen_opening_drink;
+        creators["four horsemen 40 assign"] = &RaidNaxxTriggerContext::four_horsemen_40_assign;
+        creators["four horsemen 40 avoid void zone"] = &RaidNaxxTriggerContext::four_horsemen_40_avoid_void_zone;
+        creators["four horsemen 40 soak meteor"] = &RaidNaxxTriggerContext::four_horsemen_40_soak_meteor;
+        creators["four horsemen 40 clear marks"] = &RaidNaxxTriggerContext::four_horsemen_40_clear_marks;
+        creators["four horsemen 40 cover rear tank"] = &RaidNaxxTriggerContext::four_horsemen_40_cover_rear_tank;
+        creators["four horsemen 40 control tank"] = &RaidNaxxTriggerContext::four_horsemen_40_control_tank;
+        creators["four horsemen 40 position"] = &RaidNaxxTriggerContext::four_horsemen_40_position;
+        creators["four horsemen 40 attack"] = &RaidNaxxTriggerContext::four_horsemen_40_attack;
 
         creators["sapphiron ground"] = &RaidNaxxTriggerContext::sapphiron_ground;
         creators["sapphiron flight"] = &RaidNaxxTriggerContext::sapphiron_flight;
@@ -72,6 +88,73 @@ private:
 
     static Trigger* four_horsemen_attractors(PlayerbotAI* botAI) { return new FourHorsemenAttractorsTrigger(botAI); }
     static Trigger* four_horsemen_except_attractors(PlayerbotAI* botAI) { return new FourHorsemenExceptAttractorsTrigger(botAI); }
+    static Trigger* naxx40_horsemen_prepare_opening(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40OpeningTrigger(botAI, "naxx40 horsemen prepare opening",
+                                                FourHorsemen40Opening::CanDriveOpening);
+    }
+    static Trigger* naxx40_horsemen_stage_pull_holder(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40OpeningTrigger(botAI, "naxx40 horsemen stage pull holder",
+                                                FourHorsemen40Opening::ShouldStagePullHolder);
+    }
+    static Trigger* naxx40_horsemen_coordinated_pull(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40OpeningTrigger(botAI, "naxx40 horsemen coordinated pull",
+                                                FourHorsemen40Opening::IsOpeningReadyForPull);
+    }
+    static Trigger* naxx40_horsemen_restore_stance(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40OpeningTrigger(botAI, "naxx40 horsemen restore stance",
+                                                FourHorsemen40Opening::HasStanceToRestore);
+    }
+    static Trigger* naxx40_horsemen_tank_world_buffs(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40OpeningTrigger(botAI, "naxx40 horsemen tank world buffs",
+                                                FourHorsemen40Opening::HasTankWorldBuffs);
+    }
+    static Trigger* naxx40_horsemen_opening_eat(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40OpeningTrigger(botAI, "naxx40 horsemen opening eat",
+                                                FourHorsemen40Opening::NeedsOpeningFood);
+    }
+    static Trigger* naxx40_horsemen_opening_drink(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40OpeningTrigger(botAI, "naxx40 horsemen opening drink",
+                                                FourHorsemen40Opening::NeedsOpeningDrink);
+    }
+    static Trigger* four_horsemen_40_assign(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobTrigger(botAI, FourHorsemen40::Job::Assign);
+    }
+    static Trigger* four_horsemen_40_avoid_void_zone(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobTrigger(botAI, FourHorsemen40::Job::VoidZone);
+    }
+    static Trigger* four_horsemen_40_soak_meteor(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobTrigger(botAI, FourHorsemen40::Job::Meteor);
+    }
+    static Trigger* four_horsemen_40_clear_marks(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobTrigger(botAI, FourHorsemen40::Job::ClearMarks);
+    }
+    static Trigger* four_horsemen_40_cover_rear_tank(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobTrigger(botAI, FourHorsemen40::Job::RearTankCoverage);
+    }
+    static Trigger* four_horsemen_40_control_tank(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobTrigger(botAI, FourHorsemen40::Job::TankControl);
+    }
+    static Trigger* four_horsemen_40_position(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobTrigger(botAI, FourHorsemen40::Job::Position);
+    }
+    static Trigger* four_horsemen_40_attack(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobTrigger(botAI, FourHorsemen40::Job::Attack);
+    }
 
     static Trigger* sapphiron_ground(PlayerbotAI* botAI) { return new SapphironGroundTrigger(botAI); }
     static Trigger* sapphiron_flight(PlayerbotAI* botAI) { return new SapphironFlightTrigger(botAI); }

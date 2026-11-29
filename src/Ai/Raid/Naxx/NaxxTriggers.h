@@ -8,6 +8,7 @@
 #define PLAYERBOTS_NAXXTRIGGERS_H
 
 #include "EventMap.h"
+#include "FourHorsemen40Helper.h"
 #include "GenericTriggers.h"
 #include "NaxxBossHelper.h"
 #include "PlayerbotAIConfig.h"
@@ -233,6 +234,27 @@ private:
     FourHorsemenBossHelper helper;
 };
 
+class FourHorsemen40JobTrigger : public Trigger
+{
+public:
+    FourHorsemen40JobTrigger(PlayerbotAI* botAI, FourHorsemen40::Job job) : Trigger(botAI, FourHorsemen40::JobName(job))
+    {
+    }
+    bool IsActive() override;
+};
+
+class FourHorsemen40OpeningTrigger : public Trigger
+{
+public:
+    FourHorsemen40OpeningTrigger(PlayerbotAI* botAI, std::string const name, bool (*condition)(Player*))
+        : Trigger(botAI, name), _condition(condition)
+    {
+    }
+    bool IsActive() override { return _condition(bot); }
+
+private:
+    bool (*const _condition)(Player*);
+};
 class SapphironGroundTrigger : public Trigger
 {
 public:

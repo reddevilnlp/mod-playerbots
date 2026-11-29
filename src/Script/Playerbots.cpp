@@ -16,6 +16,7 @@
 #include "PlayerbotsDatabase.h"
 #include <mysqld_error.h>
 #include "AllMapScript.h"
+#include "FourHorsemen40Helper.h"
 #include "GatherNodeMgr.h"
 #include "GlobalScript.h"
 #include "GuildTaskMgr.h"
@@ -251,6 +252,7 @@ public:
 
         if (botAI != nullptr)
         {
+            FourHorsemen40::ObserveVoidExposure(*player);
             botAI->UpdateAI(diff);
         }
 
@@ -615,6 +617,7 @@ void AddSC_Aq40BotScripts();
 void AddSC_BlackTempleBotScripts();
 void AddSC_HyjalBotScripts();
 void AddSC_IcecrownBotScripts();
+void AddSC_NaxxBotScripts();
 void AddSC_MagtheridonBotScripts();
 void AddSC_RubySanctumBotScripts();
 void AddSC_SerpentshrineCavernBotScripts();
@@ -641,6 +644,7 @@ void AddPlayerbotsScripts()
     AddSC_BlackTempleBotScripts();
     AddSC_HyjalBotScripts();
     AddSC_IcecrownBotScripts();
+    AddSC_NaxxBotScripts();
     AddSC_MagtheridonBotScripts();
     AddSC_RubySanctumBotScripts();
     AddSC_SerpentshrineCavernBotScripts();

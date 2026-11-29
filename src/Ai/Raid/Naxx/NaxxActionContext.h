@@ -9,6 +9,7 @@
 
 #include "Action.h"
 #include "BossAuraActions.h"
+#include "FourHorsemen40Opening.h"
 #include "NamedObjectContext.h"
 #include "NaxxActions.h"
 
@@ -35,6 +36,21 @@ public:
 
         creators["four horsemen attract alternatively"] = &RaidNaxxActionContext::four_horsemen_attract_alternatively;
         creators["four horsemen attack in order"] = &RaidNaxxActionContext::four_horsemen_attack_in_order;
+        creators["naxx40 horsemen prepare opening"] = &RaidNaxxActionContext::naxx40_horsemen_prepare_opening;
+        creators["naxx40 horsemen stage pull holder"] = &RaidNaxxActionContext::naxx40_horsemen_stage_pull_holder;
+        creators["naxx40 horsemen coordinated pull"] = &RaidNaxxActionContext::naxx40_horsemen_coordinated_pull;
+        creators["naxx40 horsemen restore stance"] = &RaidNaxxActionContext::naxx40_horsemen_restore_stance;
+        creators["naxx40 horsemen tank world buffs"] = &RaidNaxxActionContext::naxx40_horsemen_tank_world_buffs;
+        creators["naxx40 horsemen opening eat"] = &RaidNaxxActionContext::naxx40_horsemen_opening_eat;
+        creators["naxx40 horsemen opening drink"] = &RaidNaxxActionContext::naxx40_horsemen_opening_drink;
+        creators["four horsemen 40 assign"] = &RaidNaxxActionContext::four_horsemen_40_assign;
+        creators["four horsemen 40 avoid void zone"] = &RaidNaxxActionContext::four_horsemen_40_avoid_void_zone;
+        creators["four horsemen 40 soak meteor"] = &RaidNaxxActionContext::four_horsemen_40_soak_meteor;
+        creators["four horsemen 40 clear marks"] = &RaidNaxxActionContext::four_horsemen_40_clear_marks;
+        creators["four horsemen 40 cover rear tank"] = &RaidNaxxActionContext::four_horsemen_40_cover_rear_tank;
+        creators["four horsemen 40 control tank"] = &RaidNaxxActionContext::four_horsemen_40_control_tank;
+        creators["four horsemen 40 position"] = &RaidNaxxActionContext::four_horsemen_40_position;
+        creators["four horsemen 40 attack"] = &RaidNaxxActionContext::four_horsemen_40_attack;
 
         creators["sapphiron ground position"] = &RaidNaxxActionContext::sapphiron_ground_position;
         creators["sapphiron flight position"] = &RaidNaxxActionContext::sapphiron_flight_position;
@@ -77,6 +93,68 @@ private:
     }
     static Action* four_horsemen_attract_alternatively(PlayerbotAI* botAI) { return new FourHorsemenAttractAlternativelyAction(botAI); }
     static Action* four_horsemen_attack_in_order(PlayerbotAI* botAI) { return new FourHorsemenAttackInOrderAction(botAI); }
+    static Action* naxx40_horsemen_prepare_opening(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40PrepareOpeningAction(botAI);
+    }
+    static Action* naxx40_horsemen_stage_pull_holder(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40StagePullHolderAction(botAI);
+    }
+    static Action* naxx40_horsemen_coordinated_pull(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40CoordinatedPullAction(botAI);
+    }
+    static Action* naxx40_horsemen_restore_stance(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40RestoreStanceAction(botAI);
+    }
+    static Action* naxx40_horsemen_tank_world_buffs(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40TankWorldBuffsAction(botAI);
+    }
+    static Action* naxx40_horsemen_opening_eat(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40OpeningRestAction<EatAction>(botAI, "naxx40 horsemen opening eat",
+                                                              FourHorsemen40Opening::NeedsOpeningFood);
+    }
+    static Action* naxx40_horsemen_opening_drink(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40OpeningRestAction<DrinkAction>(botAI, "naxx40 horsemen opening drink",
+                                                                FourHorsemen40Opening::NeedsOpeningDrink);
+    }
+    static Action* four_horsemen_40_assign(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40::AssignHorsemenAction(botAI);
+    }
+    static Action* four_horsemen_40_avoid_void_zone(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobAction(botAI, FourHorsemen40::Job::VoidZone);
+    }
+    static Action* four_horsemen_40_soak_meteor(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobAction(botAI, FourHorsemen40::Job::Meteor);
+    }
+    static Action* four_horsemen_40_clear_marks(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobAction(botAI, FourHorsemen40::Job::ClearMarks);
+    }
+    static Action* four_horsemen_40_cover_rear_tank(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobAction(botAI, FourHorsemen40::Job::RearTankCoverage);
+    }
+    static Action* four_horsemen_40_control_tank(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobAction(botAI, FourHorsemen40::Job::TankControl);
+    }
+    static Action* four_horsemen_40_position(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobAction(botAI, FourHorsemen40::Job::Position);
+    }
+    static Action* four_horsemen_40_attack(PlayerbotAI* botAI)
+    {
+        return new FourHorsemen40JobAction(botAI, FourHorsemen40::Job::Attack);
+    }
     // static Action* sapphiron_ground_main_tank_position(PlayerbotAI* botAI) { return new
     // SapphironGroundMainTankPositionAction(botAI); }
     static Action* sapphiron_ground_position(PlayerbotAI* botAI) { return new SapphironGroundPositionAction(botAI); }
