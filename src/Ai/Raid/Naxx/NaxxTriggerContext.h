@@ -62,6 +62,9 @@ public:
         creators["faerlina"] = &RaidNaxxTriggerContext::faerlina;
         creators["faerlina 40"] = &RaidNaxxTriggerContext::faerlina_40;
         creators["maexxna"] = &RaidNaxxTriggerContext::maexxna;
+        creators["maexxna melee"] = &RaidNaxxTriggerContext::maexxna_melee;
+        creators["maexxna 40 web wrap"] = &RaidNaxxTriggerContext::maexxna_40_web_wrap;
+        creators["maexxna 40 web spray soon"] = &RaidNaxxTriggerContext::maexxna_40_web_spray_soon;
         //creators["patchwerk tank"] = &RaidNaxxTriggerContext::patchwerk_tank;
         //creators["patchwerk non-tank"] = &RaidNaxxTriggerContext::patchwerk_non_tank;
         //creators["patchwerk ranged"] = &RaidNaxxTriggerContext::patchwerk_ranged;
@@ -177,6 +180,9 @@ private:
     static Trigger* faerlina(PlayerbotAI* botAI) { return new FaerlinaTrigger(botAI); }
     static Trigger* faerlina_40(PlayerbotAI* botAI) { return new Faerlina40Trigger(botAI); }
     static Trigger* maexxna(PlayerbotAI* botAI) { return new MaexxnaTrigger(botAI); }
+    static Trigger* maexxna_melee(PlayerbotAI* botAI) { return new MaexxnaMeleeTrigger(botAI); }
+    static Trigger* maexxna_40_web_wrap(PlayerbotAI* botAI) { return new Maexxna40WebWrapTrigger(botAI); }
+    static Trigger* maexxna_40_web_spray_soon(PlayerbotAI* botAI) { return new Maexxna40WebSpraySoonTrigger(botAI); }
     //static Trigger* patchwerk_tank(PlayerbotAI* botAI) { return new PatchwerkTankTrigger(botAI); }
     //static Trigger* patchwerk_non_tank(PlayerbotAI* botAI) { return new PatchwerkNonTankTrigger(botAI); }
     //static Trigger* patchwerk_ranged(PlayerbotAI* botAI) { return new PatchwerkRangedTrigger(botAI); }

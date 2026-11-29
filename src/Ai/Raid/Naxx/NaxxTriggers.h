@@ -150,6 +150,31 @@ public:
     bool IsActive() override;
 };
 
+class MaexxnaMeleeTrigger : public Trigger
+{
+public:
+    MaexxnaMeleeTrigger(PlayerbotAI* botAI) : Trigger(botAI, "maexxna melee") {}
+    bool IsActive() override;
+};
+
+class Maexxna40WebWrapTrigger : public Trigger
+{
+public:
+    Maexxna40WebWrapTrigger(PlayerbotAI* botAI) : Trigger(botAI, "maexxna 40 web wrap") {}
+    bool IsActive() override;
+};
+
+// Healers time the next Web Spray from the pull, then from the last spray they were caught in.
+class Maexxna40WebSpraySoonTrigger : public Trigger
+{
+public:
+    Maexxna40WebSpraySoonTrigger(PlayerbotAI* botAI) : Trigger(botAI, "maexxna 40 web spray soon") {}
+    bool IsActive() override;
+
+private:
+    uint32 _lastSprayMs = 0;  // the pull until the first spray is seen
+};
+
 //class PatchwerkTankTrigger : public Trigger
 //{
 //public:

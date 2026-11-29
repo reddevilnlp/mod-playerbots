@@ -72,6 +72,15 @@ inline bool IsFollower(PlayerbotAI* botAI, Unit const* unit)
 }
 }  // namespace Faerlina40
 
+namespace Maexxna40
+{
+static constexpr uint32 NpcWebWrap = 351079;
+static constexpr float HotRange = 40.0f;
+static constexpr uint32 WebSprayIntervalMs = 40000;
+static constexpr uint32 WebSprayPrepMs = 4000;
+static constexpr uint32 WebSprayLateMs = 3000;  // past this the spray is taken as missed, e.g. while dead
+}  // namespace Maexxna40
+
 template <class BossAiType>
 class GenericBossHelper : public AiObject
 {

@@ -71,13 +71,22 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
     );
 
     // Maexxna
-    triggers.push_back(
-        new TriggerNode("maexxna",
-        {
-            NextAction("rear flank", ACTION_RAID + 1),
-            NextAction("avoid aoe", ACTION_RAID + 1)
-        })
-    );
+    triggers.push_back(new TriggerNode("maexxna",
+        { NextAction("avoid aoe", ACTION_RAID + 1) }
+    ));
+
+    triggers.push_back(new TriggerNode("maexxna melee",
+        { NextAction("rear flank", ACTION_RAID + 1) }
+    ));
+
+    triggers.push_back(new TriggerNode("maexxna 40 web wrap",
+        { NextAction("maexxna 40 attack web wrap", ACTION_RAID + 2) }
+    ));
+
+    // Above medium heals and below critical heals, so a dying player is still healed first.
+    triggers.push_back(new TriggerNode("maexxna 40 web spray soon",
+        { NextAction("maexxna 40 web spray hot", ACTION_MEDIUM_HEAL + 1) }
+    ));
 
     // Patchwerk
     //triggers.push_back(new TriggerNode("patchwerk tank",

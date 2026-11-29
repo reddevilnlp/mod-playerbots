@@ -65,6 +65,8 @@ public:
         creators["anub'rekhan position"] = &RaidNaxxActionContext::anubrekhan_position;
         creators["faerlina 40 choose target"] = &RaidNaxxActionContext::faerlina_40_choose_target;
         creators["faerlina 40 hold worshipper"] = &RaidNaxxActionContext::faerlina_40_hold_worshipper;
+        creators["maexxna 40 attack web wrap"] = &RaidNaxxActionContext::maexxna_40_attack_web_wrap;
+        creators["maexxna 40 web spray hot"] = &RaidNaxxActionContext::maexxna_40_web_spray_hot;
 
         creators["gluth choose target"] = &RaidNaxxActionContext::gluth_choose_target;
         creators["gluth position"] = &RaidNaxxActionContext::gluth_position;
@@ -183,6 +185,8 @@ private:
     {
         return new Faerlina40HoldWorshipperAction(botAI);
     }
+    static Action* maexxna_40_attack_web_wrap(PlayerbotAI* botAI) { return new Maexxna40AttackWebWrapAction(botAI); }
+    static Action* maexxna_40_web_spray_hot(PlayerbotAI* botAI) { return new Maexxna40WebSprayHotAction(botAI); }
     static Action* gluth_choose_target(PlayerbotAI* botAI) { return new GluthChooseTargetAction(botAI); }
     static Action* gluth_position(PlayerbotAI* botAI) { return new GluthPositionAction(botAI); }
     static Action* gluth_slowdown(PlayerbotAI* botAI) { return new GluthSlowdownAction(botAI); }

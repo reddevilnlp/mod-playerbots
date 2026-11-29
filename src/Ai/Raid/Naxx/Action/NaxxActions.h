@@ -269,6 +269,25 @@ public:
     bool Execute(Event event) override;
 };
 
+class Maexxna40AttackWebWrapAction : public AttackAction
+{
+public:
+    Maexxna40AttackWebWrapAction(PlayerbotAI* botAI) : AttackAction(botAI, "maexxna 40 attack web wrap") {}
+    bool isUseful() override;
+    bool Execute(Event event) override;
+
+private:
+    ObjectGuid _webWrap;
+};
+
+class Maexxna40WebSprayHotAction : public Action
+{
+public:
+    Maexxna40WebSprayHotAction(PlayerbotAI* botAI) : Action(botAI, "maexxna 40 web spray hot") {}
+    bool isUseful() override;
+    bool Execute(Event event) override;
+};
+
 class GluthChooseTargetAction : public AttackAction
 {
 public:

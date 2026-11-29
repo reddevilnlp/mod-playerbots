@@ -107,6 +107,8 @@ namespace NaxxSpellIds
     static constexpr uint32 LocustSwarm25 = 54021;  // 25-man Locust Swarm
     // Faerlina (Naxx 40): a dying Worshipper's Widow's Embrace (15 yd) removes Frenzy and delays the next by 60 s.
     static constexpr uint32 FaerlinaFrenzy40 = 28798;
+    // Maexxna (Naxx 40): Web Spray stuns the whole room for 4 s, 40 s after the pull and every 40 s after that.
+    static constexpr uint32 WebSpray40 = 29484;
 /*
     SPELL_IMPALE                    = 28783,
     SPELL_LOCUST_SWARM              = 28785,

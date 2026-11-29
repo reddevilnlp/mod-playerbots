@@ -204,6 +204,48 @@ bool MaexxnaTrigger::IsActive()
     return !PlayerbotAI::IsTank(bot);
 }
 
+bool MaexxnaMeleeTrigger::IsActive()
+{
+    return !PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsRanged(bot) && AI_VALUE2(Unit*, "find target", "maexxna");
+}
+
+bool Maexxna40WebWrapTrigger::IsActive()
+{
+    return IsNaxx40(bot) && PlayerbotAI::IsRanged(bot) && PlayerbotAI::IsDps(bot) &&
+           AI_VALUE2(Unit*, "find target", "maexxna");
+}
+
+bool Maexxna40WebSpraySoonTrigger::IsActive()
+{
+    if (!PlayerbotAI::IsHeal(bot) || !IsNaxx40(bot))
+        return false;
+
+    if (!AI_VALUE2(Unit*, "find target", "maexxna"))
+    {
+        _lastSprayMs = 0;
+        return false;
+    }
+
+    uint32 const now = getMSTime();
+    if (!_lastSprayMs)
+        _lastSprayMs = now;
+
+    if (Aura const* spray = bot->GetAura(NaxxSpellIds::WebSpray40))
+    {
+        int32 const elapsed = spray->GetMaxDuration() - spray->GetDuration();
+        _lastSprayMs = now - static_cast<uint32>(elapsed > 0 ? elapsed : 0);
+    }
+
+    uint32 sinceSpray = getMSTimeDiff(_lastSprayMs, now);
+    if (sinceSpray > Maexxna40::WebSprayIntervalMs + Maexxna40::WebSprayLateMs)
+    {
+        _lastSprayMs += Maexxna40::WebSprayIntervalMs;
+        sinceSpray = getMSTimeDiff(_lastSprayMs, now);
+    }
+
+    return sinceSpray + Maexxna40::WebSprayPrepMs >= Maexxna40::WebSprayIntervalMs;
+}
+
 //bool PatchwerkTankTrigger::IsActive()
 //{
 //    Unit* boss = AI_VALUE2(Unit*, "find target", "patchwerk");
