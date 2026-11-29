@@ -186,6 +186,13 @@ public:
     const std::pair<float, float> center = {3716.19f, -5106.58f};
     const std::pair<float, float> tank_pos = {3709.19f, -5104.86f};
     const std::pair<float, float> assist_tank_pos = {3746.05f, -5112.74f};
+    // Naxx 40 seeds every alcove with a pack (8 soldiers, 3 abominations, a weaver) that aggroes on sight; its
+    // nearest members wander ~48yd from the center, so phase one is fought inside this radius.
+    static constexpr float Naxx40HoldRadius = 24.0f;
+    bool IsInsideNaxx40Hold(Unit const* unit) const
+    {
+        return unit->GetDistance2d(center.first, center.second) <= Naxx40HoldRadius;
+    }
     bool UpdateBossAI()
     {
         if (!bot->IsInCombat())

@@ -13,6 +13,8 @@ namespace
 {
     // Mana Detonation splashes the raid around the target; 15yd keeps everyone clear of it.
     constexpr float KELTHUZAD_DETONATE_ESCAPE_DISTANCE = 15.0f;
+    // A bot outside the Naxx 40 hold walks back this close to the center, well inside the radius.
+    constexpr float KELTHUZAD_40_REGROUP_DISTANCE = 16.0f;
 }
 
 bool KelthuzadChooseTargetAction::Execute(Event /*event*/)
@@ -24,6 +26,7 @@ bool KelthuzadChooseTargetAction::Execute(Event /*event*/)
     Unit* target = nullptr;
     Unit *target_soldier = nullptr, *target_weaver = nullptr, *target_abomination = nullptr, *target_kelthuzad = nullptr,
          *target_guardian = nullptr;
+    float const holdRadius = IsNaxx40(bot) ? KelthuzadBossHelper::Naxx40HoldRadius : 30.0f;
     for (auto i = attackers.begin(); i != attackers.end(); ++i)
     {
         Unit* unit = botAI->GetUnit(*i);
@@ -52,7 +55,7 @@ bool KelthuzadChooseTargetAction::Execute(Event /*event*/)
             }
         }
 
-        if (unit->GetDistance2d(helper.center.first, helper.center.second) > 30.0f)
+        if (unit->GetDistance2d(helper.center.first, helper.center.second) > holdRadius)
             continue;
 
         if (bot->GetDistance2d(unit) > sPlayerbotAIConfig.SpellDistance)
@@ -123,6 +126,11 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
 
     if (helper.IsPhaseOne())
     {
+        // Back into the middle before an alcove pack sees the bot, whatever it is fighting.
+        if (IsNaxx40(bot) && bot->IsInCombat() && !helper.IsInsideNaxx40Hold(bot))
+            return MoveInside(NAXX_MAP_ID, helper.center.first, helper.center.second, bot->GetPositionZ(),
+                              KELTHUZAD_40_REGROUP_DISTANCE, MovementPriority::MOVEMENT_COMBAT);
+
         if (AI_VALUE(Unit*, "current target") == nullptr)
             return MoveInside(NAXX_MAP_ID, helper.center.first, helper.center.second, bot->GetPositionZ(), 3.0f,
                               MovementPriority::MOVEMENT_COMBAT);

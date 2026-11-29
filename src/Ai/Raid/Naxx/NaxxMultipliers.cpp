@@ -227,6 +227,15 @@ float KelthuzadGenericMultiplier::GetValue(Action* action)
         {
             return 0.0f;
         }
+
+        // Charging or walking to an add outside the Naxx 40 hold brings its alcove pack along.
+        if (IsNaxx40(bot) &&
+            (dynamic_cast<ReachTargetAction*>(action) || dynamic_cast<CastReachTargetSpellAction*>(action)))
+        {
+            Unit* target = action->GetTarget();
+            if (target && !helper.IsInsideNaxx40Hold(target))
+                return 0.0f;
+        }
     }
     if (helper.IsPhaseTwo())
     {
