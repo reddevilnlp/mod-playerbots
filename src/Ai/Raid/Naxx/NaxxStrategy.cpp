@@ -35,6 +35,14 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         { NextAction("heigan dance ranged", ACTION_RAID + 1) }
     ));
 
+    triggers.push_back(
+        new TriggerNode("heigan 40 tunnel",
+        {
+            NextAction("heigan 40 tunnel hold", ACTION_RAID + 2),
+            NextAction("heigan 40 tunnel attack", ACTION_RAID + 1)
+        })
+    );
+
     // Kel'Thuzad
     triggers.push_back(
         new TriggerNode("kel'thuzad",
@@ -280,6 +288,7 @@ void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
 {
     multipliers.push_back(new GrobbulusMultiplier(botAI));
     multipliers.push_back(new HeiganDanceMultiplier(botAI));
+    multipliers.push_back(new Heigan40TunnelMultiplier(botAI));
     multipliers.push_back(new LoathebGenericMultiplier(botAI));
     multipliers.push_back(new ThaddiusGenericMultiplier(botAI));
     multipliers.push_back(new SapphironGenericMultiplier(botAI));

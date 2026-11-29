@@ -132,6 +132,25 @@ float HeiganDanceMultiplier::GetValue(Action* action)
     return helper.CanStandStillFor(castTime + 500) ? 1.0f : 0.0f;
 }
 
+float Heigan40TunnelMultiplier::GetValue(Action* action)
+{
+    if (!Heigan40::IsTrapped(bot) || dynamic_cast<Heigan40TunnelHoldAction*>(action) ||
+        dynamic_cast<Heigan40TunnelAttackAction*>(action))
+        return 1.0f;
+
+    // Nothing beyond the hold spot: Heigan, the raid, the Eye Stalks and the Maggots all lie back up the tunnel.
+    Unit* target = action->GetTarget();
+    bool const nearHold = Heigan40::IsNearHold(target, Heigan40::FightRadius);
+    if (target && target != bot && bot->IsHostileTo(target) && !nearHold)
+        return 0.0f;
+
+    // Picking a target does not move the bot; reaching one does.
+    if (dynamic_cast<AttackAction*>(action) || (nearHold && dynamic_cast<ReachTargetAction*>(action)))
+        return 1.0f;
+
+    return dynamic_cast<MovementAction*>(action) ? 0.0f : 1.0f;
+}
+
 float LoathebGenericMultiplier::GetValue(Action* action)
 {
     Unit* boss = AI_VALUE2(Unit*, "find target", "loatheb");

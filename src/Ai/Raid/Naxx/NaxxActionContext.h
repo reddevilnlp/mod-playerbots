@@ -25,6 +25,8 @@ public:
 
         creators["heigan dance melee"] = &RaidNaxxActionContext::heigan_dance_melee;
         creators["heigan dance ranged"] = &RaidNaxxActionContext::heigan_dance_ranged;
+        creators["heigan 40 tunnel hold"] = &RaidNaxxActionContext::heigan_40_tunnel_hold;
+        creators["heigan 40 tunnel attack"] = &RaidNaxxActionContext::heigan_40_tunnel_attack;
         creators["thaddius attack nearest pet"] = &RaidNaxxActionContext::thaddius_attack_nearest_pet;
         // creators["thaddius melee to place"] = &RaidNaxxActionContext::thaddius_tank_to_place;
         // creators["thaddius ranged to place"] = &RaidNaxxActionContext::thaddius_ranged_to_place;
@@ -91,6 +93,8 @@ private:
     static Action* grobbulus_move_away(PlayerbotAI* botAI) { return new GrobbulusMoveAwayAction(botAI); }
     static Action* heigan_dance_melee(PlayerbotAI* botAI) { return new HeiganDanceAction(botAI, false); }
     static Action* heigan_dance_ranged(PlayerbotAI* botAI) { return new HeiganDanceAction(botAI, true); }
+    static Action* heigan_40_tunnel_hold(PlayerbotAI* botAI) { return new Heigan40TunnelHoldAction(botAI); }
+    static Action* heigan_40_tunnel_attack(PlayerbotAI* botAI) { return new Heigan40TunnelAttackAction(botAI); }
     static Action* thaddius_attack_nearest_pet(PlayerbotAI* botAI) { return new ThaddiusAttackNearestPetAction(botAI); }
     // static Action* thaddius_tank_to_place(PlayerbotAI* botAI) { return new ThaddiusMeleeToPlaceAction(botAI); }
     // static Action* thaddius_ranged_to_place(PlayerbotAI* botAI) { return new ThaddiusRangedToPlaceAction(botAI); }

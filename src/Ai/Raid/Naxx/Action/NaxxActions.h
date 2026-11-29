@@ -85,6 +85,22 @@ private:
     int32 lastWaypoint = -1;
 };
 
+class Heigan40TunnelHoldAction : public MovementAction
+{
+public:
+    Heigan40TunnelHoldAction(PlayerbotAI* botAI) : MovementAction(botAI, "heigan 40 tunnel hold") {}
+    bool isUseful() override;
+    bool Execute(Event event) override;
+};
+
+// Fights only what comes to the hold spot; anything else would lead the bot back into the tunnel.
+class Heigan40TunnelAttackAction : public AttackAction
+{
+public:
+    Heigan40TunnelAttackAction(PlayerbotAI* botAI) : AttackAction(botAI, "heigan 40 tunnel attack") {}
+    bool Execute(Event event) override;
+};
+
 class ThaddiusAttackNearestPetAction : public AttackAction
 {
 public:

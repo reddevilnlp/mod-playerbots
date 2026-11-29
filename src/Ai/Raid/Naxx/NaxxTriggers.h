@@ -85,6 +85,13 @@ private:
     HeiganBossHelper helper;
 };
 
+class Heigan40TunnelTrigger : public Trigger
+{
+public:
+    Heigan40TunnelTrigger(PlayerbotAI* botAI) : Trigger(botAI, "heigan 40 tunnel") {}
+    bool IsActive() override { return Heigan40::IsTrapped(bot); }
+};
+
 class RazuviousTankTrigger : public Trigger
 {
 public:

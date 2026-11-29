@@ -55,3 +55,31 @@ bool HeiganDanceAction::Execute(Event /*event*/)
 
     return MoveToWaypoint(helper.GetSafeWaypoint(), PlayerbotAI::IsMainTank(bot) ? 0.5f : 1.5f);
 }
+
+bool Heigan40TunnelHoldAction::isUseful() { return !Heigan40::IsNearHold(bot, Heigan40::HoldRadius); }
+
+bool Heigan40TunnelHoldAction::Execute(Event /*event*/)
+{
+    return MoveTo(bot->GetMapId(), Heigan40::HoldX, Heigan40::HoldY, Heigan40::HoldZ, false, false, false, false,
+                  MovementPriority::MOVEMENT_COMBAT);
+}
+
+bool Heigan40TunnelAttackAction::Execute(Event /*event*/)
+{
+    if (!Heigan40::IsNearHold(bot, Heigan40::HoldRadius))
+        return false;
+
+    Unit* target = nullptr;
+    for (ObjectGuid const guid : AI_VALUE(GuidVector, "attackers"))
+    {
+        Unit* unit = botAI->GetUnit(guid);
+        if (unit && unit->IsAlive() && Heigan40::IsNearHold(unit, Heigan40::FightRadius) &&
+            (!target || bot->GetExactDist2d(unit) < bot->GetExactDist2d(target)))
+            target = unit;
+    }
+
+    if (!target || AI_VALUE(Unit*, "current target") == target)
+        return false;
+
+    return Attack(target);
+}

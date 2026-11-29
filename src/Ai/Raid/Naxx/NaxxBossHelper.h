@@ -151,6 +151,43 @@ private:
 };
 }  // namespace Noth40
 
+// At 40 s Heigan teleports three non-tanks (29273) to the far end of his exit tunnel. The exit door stays shut
+// until he dies and the tunnel holds Eye Stalks (Mind Flay, 19 yd aggro) and Maggots, so walking back is death.
+// They hold in the corridor south of the tunnel, out of every spawn's reach, until the fight is over.
+namespace Heigan40
+{
+static constexpr uint32 Encounter = 4;  // BOSS_HEIGAN
+static constexpr float TunnelMinX = 2740.0f;
+static constexpr float TunnelMaxX = 2935.0f;
+static constexpr float TunnelMinY = -3860.0f;  // the Plagued Ghouls before Loatheb stand at y -3878
+static constexpr float TunnelMaxY = -3740.0f;  // the exit door is at y -3737
+static constexpr float HoldX = 2907.6f;
+static constexpr float HoldY = -3828.0f;
+static constexpr float HoldZ = 275.3f;
+static constexpr float HoldRadius = 20.0f;
+static constexpr float FightRadius = 15.0f;  // enemies this close to the hold spot are fought
+
+inline bool IsInTunnel(Player const* bot)
+{
+    float const x = bot->GetPositionX();
+    float const y = bot->GetPositionY();
+    return IsNaxx40(bot) && x >= TunnelMinX && x <= TunnelMaxX && y >= TunnelMinY && y <= TunnelMaxY;
+}
+
+inline bool IsTrapped(Player* bot)
+{
+    if (!IsInTunnel(bot) || !bot->IsAlive())
+        return false;
+    InstanceScript* instance = bot->GetInstanceScript();
+    return instance && instance->GetBossState(Encounter) == IN_PROGRESS;
+}
+
+inline bool IsNearHold(WorldObject const* object, float radius)
+{
+    return object && object->GetDistance2d(HoldX, HoldY) <= radius;
+}
+}  // namespace Heigan40
+
 template <class BossAiType>
 class GenericBossHelper : public AiObject
 {

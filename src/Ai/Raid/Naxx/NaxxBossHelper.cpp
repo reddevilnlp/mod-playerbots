@@ -37,6 +37,13 @@ namespace
 
 bool HeiganBossHelper::UpdateBossAI()
 {
+    // Teleported into the exit tunnel: "heigan 40 tunnel" takes over, the dance would walk the bot back.
+    if (Heigan40::IsInTunnel(bot))
+    {
+        Reset();
+        return false;
+    }
+
     if (_unit && (!_unit->IsInWorld() || !_unit->IsAlive() || !_unit->IsInCombat()))
         Reset();
 

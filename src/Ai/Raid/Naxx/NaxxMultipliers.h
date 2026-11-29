@@ -31,6 +31,13 @@ private:
     HeiganBossHelper helper;
 };
 
+class Heigan40TunnelMultiplier : public Multiplier
+{
+public:
+    explicit Heigan40TunnelMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "heigan 40 tunnel") {}
+    float GetValue(Action* action) override;
+};
+
 class LoathebGenericMultiplier : public Multiplier
 {
 public:
