@@ -61,6 +61,15 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         { NextAction("avoid aoe", ACTION_RAID + 1) }
     ));
 
+    // Below "avoid aoe", so a Worshipper tank steps out of Rain of Fire first.
+    triggers.push_back(
+        new TriggerNode("faerlina 40",
+        {
+            NextAction("faerlina 40 choose target", ACTION_RAID + 1),
+            NextAction("faerlina 40 hold worshipper", ACTION_RAID)
+        })
+    );
+
     // Maexxna
     triggers.push_back(
         new TriggerNode("maexxna",
@@ -251,6 +260,7 @@ void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
     multipliers.push_back(new InstructorRazuviousGenericMultiplier(botAI));
     multipliers.push_back(new KelthuzadGenericMultiplier(botAI));
     multipliers.push_back(new AnubrekhanGenericMultiplier(botAI));
+    multipliers.push_back(new Faerlina40Multiplier(botAI));
     multipliers.push_back(new FourHorsemenGenericMultiplier(botAI));
     multipliers.push_back(new FourHorsemen40OpeningMultiplier(botAI));
     multipliers.push_back(new FourHorsemen40Multiplier(botAI));

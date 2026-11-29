@@ -95,6 +95,13 @@ public:
     float GetValue(Action* action) override;
 };
 
+class Faerlina40Multiplier : public Multiplier
+{
+public:
+    Faerlina40Multiplier(PlayerbotAI* botAI) : Multiplier(botAI, "faerlina 40") {}
+    float GetValue(Action* action) override;
+};
+
 class FourHorsemenGenericMultiplier : public Multiplier
 {
 public:

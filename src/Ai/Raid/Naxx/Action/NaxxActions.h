@@ -254,6 +254,21 @@ public:
     bool Execute(Event event) override;
 };
 
+class Faerlina40ChooseTargetAction : public AttackAction
+{
+public:
+    Faerlina40ChooseTargetAction(PlayerbotAI* botAI) : AttackAction(botAI, "faerlina 40 choose target") {}
+    bool Execute(Event event) override;
+};
+
+class Faerlina40HoldWorshipperAction : public MovementAction
+{
+public:
+    Faerlina40HoldWorshipperAction(PlayerbotAI* botAI) : MovementAction(botAI, "faerlina 40 hold worshipper") {}
+    bool isUseful() override;
+    bool Execute(Event event) override;
+};
+
 class GluthChooseTargetAction : public AttackAction
 {
 public:

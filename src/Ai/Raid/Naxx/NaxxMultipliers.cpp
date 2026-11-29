@@ -10,6 +10,7 @@
 #include "DKActions.h"
 #include "DruidActions.h"
 #include "DruidBearActions.h"
+#include "DruidCatActions.h"
 #include "DruidShapeshiftActions.h"
 #include "EncounterHelpers.h"
 #include "FollowActions.h"
@@ -32,6 +33,28 @@
 #include "UseMeetingStoneAction.h"
 #include "WarriorActions.h"
 #include "WipeAction.h"
+
+namespace
+{
+
+// Damage that also lands on units around the target. Heals with area threat do not count.
+bool IsAreaDamageAction(Action* action)
+{
+    if (dynamic_cast<CastHealingSpellAction*>(action))
+        return false;
+
+    return action->getThreatType() == Action::ActionThreatType::Aoe || dynamic_cast<DpsAoeAction*>(action) ||
+           dynamic_cast<CastConsecrationAction*>(action) || dynamic_cast<CastHolyWrathAction*>(action) ||
+           dynamic_cast<CastWhirlwindAction*>(action) || dynamic_cast<CastCleaveAction*>(action) ||
+           dynamic_cast<CastThunderClapAction*>(action) || dynamic_cast<CastThunderClapSnareAction*>(action) ||
+           dynamic_cast<CastSweepingStrikesAction*>(action) || dynamic_cast<CastSwipeBearAction*>(action) ||
+           dynamic_cast<CastSwipeCatAction*>(action) || dynamic_cast<CastMultiShotAction*>(action) ||
+           dynamic_cast<CastExplosiveTrapAction*>(action) || dynamic_cast<CastMagmaTotemAction*>(action) ||
+           dynamic_cast<CastFireNovaAction*>(action) || dynamic_cast<CastChainLightningAction*>(action) ||
+           dynamic_cast<CastHolyNovaAction*>(action);
+}
+
+}  // namespace
 
 float GrobbulusMultiplier::GetValue(Action* action)
 {
@@ -293,6 +316,26 @@ float AnubrekhanGenericMultiplier::GetValue(Action* action)
 
     // "anub'rekhan choose target" picks the damage dealers' targets: Crypt Guards first.
     if (!PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsHeal(bot) && dynamic_cast<DpsAssistAction*>(action))
+        return 0.0f;
+
+    return 1.0f;
+}
+
+float Faerlina40Multiplier::GetValue(Action* action)
+{
+    if (!IsNaxx40(bot) || PlayerbotAI::IsHeal(bot) || !AI_VALUE2(Unit*, "find target", "grand widow faerlina"))
+        return 1.0f;
+
+    // "faerlina 40 choose target" picks the targets. A tank assist would drop a Worshipper the tank holds.
+    if (dynamic_cast<DpsAssistAction*>(action))
+        return 0.0f;
+
+    if (dynamic_cast<TankAssistAction*>(action) &&
+        (PlayerbotAI::IsMainTank(bot) || Faerlina40::IsWorshipper(botAI, AI_VALUE(Unit*, "current target"))))
+        return 0.0f;
+
+    // Worshippers are kept alive for Widow's Embrace and stand next to her.
+    if (IsAreaDamageAction(action))
         return 0.0f;
 
     return 1.0f;

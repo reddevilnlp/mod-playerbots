@@ -63,6 +63,8 @@ public:
 
         creators["anub'rekhan choose target"] = &RaidNaxxActionContext::anubrekhan_choose_target;
         creators["anub'rekhan position"] = &RaidNaxxActionContext::anubrekhan_position;
+        creators["faerlina 40 choose target"] = &RaidNaxxActionContext::faerlina_40_choose_target;
+        creators["faerlina 40 hold worshipper"] = &RaidNaxxActionContext::faerlina_40_hold_worshipper;
 
         creators["gluth choose target"] = &RaidNaxxActionContext::gluth_choose_target;
         creators["gluth position"] = &RaidNaxxActionContext::gluth_position;
@@ -176,6 +178,11 @@ private:
     static Action* kelthuzad_detonate_mana(PlayerbotAI* botAI) { return new KelthuzadDetonateManaAction(botAI); }
     static Action* anubrekhan_choose_target(PlayerbotAI* botAI) { return new AnubrekhanChooseTargetAction(botAI); }
     static Action* anubrekhan_position(PlayerbotAI* botAI) { return new AnubrekhanPositionAction(botAI); }
+    static Action* faerlina_40_choose_target(PlayerbotAI* botAI) { return new Faerlina40ChooseTargetAction(botAI); }
+    static Action* faerlina_40_hold_worshipper(PlayerbotAI* botAI)
+    {
+        return new Faerlina40HoldWorshipperAction(botAI);
+    }
     static Action* gluth_choose_target(PlayerbotAI* botAI) { return new GluthChooseTargetAction(botAI); }
     static Action* gluth_position(PlayerbotAI* botAI) { return new GluthPositionAction(botAI); }
     static Action* gluth_slowdown(PlayerbotAI* botAI) { return new GluthSlowdownAction(botAI); }

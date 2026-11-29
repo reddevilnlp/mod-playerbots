@@ -60,6 +60,7 @@ public:
 
         creators["anub'rekhan"] = &RaidNaxxTriggerContext::anubrekhan;
         creators["faerlina"] = &RaidNaxxTriggerContext::faerlina;
+        creators["faerlina 40"] = &RaidNaxxTriggerContext::faerlina_40;
         creators["maexxna"] = &RaidNaxxTriggerContext::maexxna;
         //creators["patchwerk tank"] = &RaidNaxxTriggerContext::patchwerk_tank;
         //creators["patchwerk non-tank"] = &RaidNaxxTriggerContext::patchwerk_non_tank;
@@ -174,6 +175,7 @@ private:
     static Trigger* kelthuzad_detonate_mana(PlayerbotAI* botAI) { return new KelthuzadDetonateManaTrigger(botAI); }
     static Trigger* anubrekhan(PlayerbotAI* botAI) { return new AnubrekhanTrigger(botAI); }
     static Trigger* faerlina(PlayerbotAI* botAI) { return new FaerlinaTrigger(botAI); }
+    static Trigger* faerlina_40(PlayerbotAI* botAI) { return new Faerlina40Trigger(botAI); }
     static Trigger* maexxna(PlayerbotAI* botAI) { return new MaexxnaTrigger(botAI); }
     //static Trigger* patchwerk_tank(PlayerbotAI* botAI) { return new PatchwerkTankTrigger(botAI); }
     //static Trigger* patchwerk_non_tank(PlayerbotAI* botAI) { return new PatchwerkNonTankTrigger(botAI); }

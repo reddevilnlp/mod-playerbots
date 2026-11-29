@@ -190,6 +190,11 @@ bool FaerlinaTrigger::IsActive()
     return true;
 }
 
+bool Faerlina40Trigger::IsActive()
+{
+    return IsNaxx40(bot) && !PlayerbotAI::IsHeal(bot) && AI_VALUE2(Unit*, "find target", "grand widow faerlina");
+}
+
 bool MaexxnaTrigger::IsActive()
 {
     Unit* boss = AI_VALUE2(Unit*, "find target", "maexxna");

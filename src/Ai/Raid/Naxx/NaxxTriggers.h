@@ -136,6 +136,13 @@ public:
      bool IsActive() override;
  };
 
+class Faerlina40Trigger : public Trigger
+{
+public:
+    Faerlina40Trigger(PlayerbotAI* botAI) : Trigger(botAI, "faerlina 40") {}
+    bool IsActive() override;
+};
+
 class MaexxnaTrigger : public Trigger
 {
 public:

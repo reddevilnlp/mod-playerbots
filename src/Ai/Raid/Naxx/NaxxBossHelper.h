@@ -57,6 +57,21 @@ inline bool IsAnubrekhanLocustSwarm(Unit* boss)
                                                     {NaxxSpellIds::LocustSwarm10, NaxxSpellIds::LocustSwarm25});
 }
 
+namespace Faerlina40
+{
+static constexpr float WorshipperHoldDistance = 8.0f;  // inside Widow's Embrace's 15 yd with room to spare
+
+inline bool IsWorshipper(PlayerbotAI* botAI, Unit const* unit)
+{
+    return unit && botAI->EqualLowercaseName(unit->GetName(), "naxxramas worshipper");
+}
+
+inline bool IsFollower(PlayerbotAI* botAI, Unit const* unit)
+{
+    return unit && botAI->EqualLowercaseName(unit->GetName(), "naxxramas follower");
+}
+}  // namespace Faerlina40
+
 template <class BossAiType>
 class GenericBossHelper : public AiObject
 {
