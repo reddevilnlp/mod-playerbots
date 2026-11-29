@@ -88,6 +88,23 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         { NextAction("maexxna 40 web spray hot", ACTION_MEDIUM_HEAL + 1) }
     ));
 
+    // Noth the Plaguebringer
+    triggers.push_back(new TriggerNode("noth 40",
+        { NextAction("noth 40 choose target", ACTION_RAID + 1) }
+    ));
+
+    triggers.push_back(new TriggerNode("noth 40 curse",
+        { NextAction("noth 40 remove curse", ACTION_RAID + 2) }
+    ));
+
+    triggers.push_back(new TriggerNode("noth 40 main tank lost noth",
+        { NextAction("taunt spell", ACTION_RAID + 2) }
+    ));
+
+    triggers.push_back(new TriggerNode("noth 40 threat reset",
+        { NextAction("noth 40 hold attack", ACTION_RAID + 3) }
+    ));
+
     // Patchwerk
     //triggers.push_back(new TriggerNode("patchwerk tank",
     //    { NextAction("tank face", ACTION_RAID + 2) }
@@ -270,6 +287,7 @@ void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
     multipliers.push_back(new KelthuzadGenericMultiplier(botAI));
     multipliers.push_back(new AnubrekhanGenericMultiplier(botAI));
     multipliers.push_back(new Faerlina40Multiplier(botAI));
+    multipliers.push_back(new Noth40Multiplier(botAI));
     multipliers.push_back(new FourHorsemenGenericMultiplier(botAI));
     multipliers.push_back(new FourHorsemen40OpeningMultiplier(botAI));
     multipliers.push_back(new FourHorsemen40Multiplier(botAI));

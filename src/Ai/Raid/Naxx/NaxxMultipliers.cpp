@@ -54,6 +54,17 @@ bool IsAreaDamageAction(Action* action)
            dynamic_cast<CastHolyNovaAction*>(action);
 }
 
+bool IsTauntSpell(std::string const& spell)
+{
+    for (char const* taunt : {"taunt", "growl", "hand of reckoning", "dark command", "righteous defense",
+                              "mocking blow", "challenging shout", "challenging roar"})
+    {
+        if (spell == taunt)
+            return true;
+    }
+    return false;
+}
+
 }  // namespace
 
 float GrobbulusMultiplier::GetValue(Action* action)
@@ -339,6 +350,30 @@ float Faerlina40Multiplier::GetValue(Action* action)
         return 0.0f;
 
     return 1.0f;
+}
+
+float Noth40Multiplier::GetValue(Action* action)
+{
+    if (PlayerbotAI::IsHeal(bot) || !Noth40::IsActive(bot))
+        return 1.0f;
+
+    // "noth 40 choose target" picks the targets.
+    if (dynamic_cast<DpsAssistAction*>(action) || dynamic_cast<TankAssistAction*>(action))
+        return 0.0f;
+
+    auto* spellAction = dynamic_cast<CastSpellAction*>(action);
+    if (!spellAction && !dynamic_cast<AttackAction*>(action))
+        return 1.0f;
+
+    Unit* noth = AI_VALUE2(Unit*, "find target", "noth the plaguebringer");
+    if (!noth || action->GetTarget() != noth)
+        return 1.0f;
+
+    // An assist tank waiting for adds hits Noth but leaves him to the main tank.
+    if (PlayerbotAI::IsTank(bot))
+        return !PlayerbotAI::IsMainTank(bot) && spellAction && IsTauntSpell(spellAction->getSpell()) ? 0.0f : 1.0f;
+
+    return _threatReset.IsHolding(noth) ? 0.0f : 1.0f;
 }
 
 float FourHorsemenGenericMultiplier::GetValue(Action* action)

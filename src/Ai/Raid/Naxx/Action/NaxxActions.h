@@ -288,6 +288,32 @@ public:
     bool Execute(Event event) override;
 };
 
+// Tanks: the main tank holds Noth, the assist tanks one add each. DPS kill the adds first.
+class Noth40ChooseTargetAction : public AttackAction
+{
+public:
+    Noth40ChooseTargetAction(PlayerbotAI* botAI) : AttackAction(botAI, "noth 40 choose target") {}
+    bool Execute(Event event) override;
+
+private:
+    Noth40::ThreatResetWindow _threatReset;
+};
+
+// Each decurser starts from its own slot in the cursed list, so 20 curses are not all cleansed on one player.
+class Noth40RemoveCurseAction : public Action
+{
+public:
+    Noth40RemoveCurseAction(PlayerbotAI* botAI) : Action(botAI, "noth 40 remove curse") {}
+    bool Execute(Event event) override;
+};
+
+class Noth40HoldAttackAction : public Action
+{
+public:
+    Noth40HoldAttackAction(PlayerbotAI* botAI) : Action(botAI, "noth 40 hold attack") {}
+    bool Execute(Event event) override;
+};
+
 class GluthChooseTargetAction : public AttackAction
 {
 public:

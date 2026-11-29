@@ -246,6 +246,41 @@ bool Maexxna40WebSpraySoonTrigger::IsActive()
     return sinceSpray + Maexxna40::WebSprayPrepMs >= Maexxna40::WebSprayIntervalMs;
 }
 
+bool Noth40Trigger::IsActive() { return !PlayerbotAI::IsHeal(bot) && Noth40::IsActive(bot); }
+
+bool Noth40CurseTrigger::IsActive()
+{
+    return Noth40::IsDecurser(bot) && Noth40::IsActive(bot) &&
+           AI_VALUE2(Unit*, "party member to dispel", DISPEL_CURSE);
+}
+
+bool Noth40MainTankLostNothTrigger::IsActive()
+{
+    if (!PlayerbotAI::IsMainTank(bot) || !Noth40::IsActive(bot))
+        return false;
+
+    Unit* noth = AI_VALUE2(Unit*, "find target", "noth the plaguebringer");
+    return !Noth40::IsOnBalcony(noth) && noth->GetVictim() != bot && AI_VALUE(Unit*, "current target") == noth;
+}
+
+bool Noth40ThreatResetTrigger::IsActive()
+{
+    if (PlayerbotAI::IsTank(bot) || PlayerbotAI::IsHeal(bot) || !Noth40::IsActive(bot))
+        return false;
+
+    Unit* noth = AI_VALUE2(Unit*, "find target", "noth the plaguebringer");
+    if (!_threatReset.IsHolding(noth))
+        return false;
+
+    if (bot->GetVictim() == noth)
+        return true;
+
+    Spell const* spell = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (!spell)
+        spell = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    return spell && spell->m_targets.GetUnitTarget() == noth;
+}
+
 //bool PatchwerkTankTrigger::IsActive()
 //{
 //    Unit* boss = AI_VALUE2(Unit*, "find target", "patchwerk");

@@ -130,6 +130,16 @@ private:
     GluthBossHelper helper;
 };
 
+class Noth40Multiplier : public Multiplier
+{
+public:
+    Noth40Multiplier(PlayerbotAI* botAI) : Multiplier(botAI, "noth 40") {}
+    float GetValue(Action* action) override;
+
+private:
+    Noth40::ThreatResetWindow _threatReset;
+};
+
 class FourHorsemen40Multiplier : public Multiplier
 {
 public:

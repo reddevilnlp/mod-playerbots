@@ -175,6 +175,38 @@ private:
     uint32 _lastSprayMs = 0;  // the pull until the first spray is seen
 };
 
+class Noth40Trigger : public Trigger
+{
+public:
+    Noth40Trigger(PlayerbotAI* botAI) : Trigger(botAI, "noth 40") {}
+    bool IsActive() override;
+};
+
+class Noth40CurseTrigger : public Trigger
+{
+public:
+    Noth40CurseTrigger(PlayerbotAI* botAI) : Trigger(botAI, "noth 40 curse") {}
+    bool IsActive() override;
+};
+
+// Blink wipes the threat list; the main tank taunts Noth back at once.
+class Noth40MainTankLostNothTrigger : public Trigger
+{
+public:
+    Noth40MainTankLostNothTrigger(PlayerbotAI* botAI) : Trigger(botAI, "noth 40 main tank lost noth") {}
+    bool IsActive() override;
+};
+
+class Noth40ThreatResetTrigger : public Trigger
+{
+public:
+    Noth40ThreatResetTrigger(PlayerbotAI* botAI) : Trigger(botAI, "noth 40 threat reset") {}
+    bool IsActive() override;
+
+private:
+    Noth40::ThreatResetWindow _threatReset;
+};
+
 //class PatchwerkTankTrigger : public Trigger
 //{
 //public:

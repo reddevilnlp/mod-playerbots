@@ -65,6 +65,10 @@ public:
         creators["maexxna melee"] = &RaidNaxxTriggerContext::maexxna_melee;
         creators["maexxna 40 web wrap"] = &RaidNaxxTriggerContext::maexxna_40_web_wrap;
         creators["maexxna 40 web spray soon"] = &RaidNaxxTriggerContext::maexxna_40_web_spray_soon;
+        creators["noth 40"] = &RaidNaxxTriggerContext::noth_40;
+        creators["noth 40 curse"] = &RaidNaxxTriggerContext::noth_40_curse;
+        creators["noth 40 main tank lost noth"] = &RaidNaxxTriggerContext::noth_40_main_tank_lost_noth;
+        creators["noth 40 threat reset"] = &RaidNaxxTriggerContext::noth_40_threat_reset;
         //creators["patchwerk tank"] = &RaidNaxxTriggerContext::patchwerk_tank;
         //creators["patchwerk non-tank"] = &RaidNaxxTriggerContext::patchwerk_non_tank;
         //creators["patchwerk ranged"] = &RaidNaxxTriggerContext::patchwerk_ranged;
@@ -183,6 +187,10 @@ private:
     static Trigger* maexxna_melee(PlayerbotAI* botAI) { return new MaexxnaMeleeTrigger(botAI); }
     static Trigger* maexxna_40_web_wrap(PlayerbotAI* botAI) { return new Maexxna40WebWrapTrigger(botAI); }
     static Trigger* maexxna_40_web_spray_soon(PlayerbotAI* botAI) { return new Maexxna40WebSpraySoonTrigger(botAI); }
+    static Trigger* noth_40(PlayerbotAI* botAI) { return new Noth40Trigger(botAI); }
+    static Trigger* noth_40_curse(PlayerbotAI* botAI) { return new Noth40CurseTrigger(botAI); }
+    static Trigger* noth_40_main_tank_lost_noth(PlayerbotAI* botAI) { return new Noth40MainTankLostNothTrigger(botAI); }
+    static Trigger* noth_40_threat_reset(PlayerbotAI* botAI) { return new Noth40ThreatResetTrigger(botAI); }
     //static Trigger* patchwerk_tank(PlayerbotAI* botAI) { return new PatchwerkTankTrigger(botAI); }
     //static Trigger* patchwerk_non_tank(PlayerbotAI* botAI) { return new PatchwerkNonTankTrigger(botAI); }
     //static Trigger* patchwerk_ranged(PlayerbotAI* botAI) { return new PatchwerkRangedTrigger(botAI); }

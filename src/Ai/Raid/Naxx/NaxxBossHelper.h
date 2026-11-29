@@ -81,6 +81,76 @@ static constexpr uint32 WebSprayPrepMs = 4000;
 static constexpr uint32 WebSprayLateMs = 3000;  // past this the spray is taken as missed, e.g. while dead
 }  // namespace Maexxna40
 
+namespace Noth40
+{
+static constexpr uint32 Encounter = 3;  // BOSS_NOTH
+static constexpr uint32 NpcPlaguedGuardian = 351085;
+static constexpr uint32 NpcPlaguedChampion = 351086;
+static constexpr uint32 NpcPlaguedWarrior = 351087;
+static constexpr uint32 SpellCurseOfThePlaguebringer = 29213;
+static constexpr float RoomX = 2684.8f;
+static constexpr float RoomY = -3502.5f;
+static constexpr float RoomRadius = 80.0f;  // Noth evades past this
+static constexpr uint32 ThreatResetHoldMs = 4000;
+
+inline bool IsActive(Player* bot)
+{
+    if (!IsNaxx40(bot) || bot->GetDistance2d(RoomX, RoomY) > RoomRadius)
+        return false;
+    InstanceScript* instance = bot->GetInstanceScript();
+    return instance && instance->GetBossState(Encounter) == IN_PROGRESS;
+}
+
+inline bool IsAdd(Unit const* unit)
+{
+    if (!unit)
+        return false;
+    uint32 const entry = unit->GetEntry();
+    return entry == NpcPlaguedWarrior || entry == NpcPlaguedChampion || entry == NpcPlaguedGuardian;
+}
+
+// On the balcony Noth is unselectable; the caller passes null when it cannot find him at all.
+inline bool IsOnBalcony(Unit const* noth) { return !noth || noth->HasUnitFlag(UNIT_FLAG_NOT_SELECTABLE); }
+
+inline bool IsDecurser(Player* player)
+{
+    uint8 const playerClass = player->getClass();
+    return (playerClass == CLASS_MAGE || playerClass == CLASS_DRUID) && !PlayerbotAI::IsTank(player);
+}
+
+// Blink wipes Noth's threat list, so damage holds until a tank has him again, at most ThreatResetHoldMs.
+class ThreatResetWindow
+{
+public:
+    bool IsHolding(Unit* noth)
+    {
+        uint32 const now = getMSTime();
+        // Not asked for a while: what was seen then says nothing about now.
+        if (_lastAskedMs && getMSTimeDiff(_lastAskedMs, now) > ObservationGapMs)
+            _untankedSinceMs = 0;
+        _lastAskedMs = now;
+
+        Unit* victim = IsOnBalcony(noth) ? nullptr : noth->GetVictim();
+        Player* player = victim ? victim->ToPlayer() : nullptr;
+        if (!victim || (player && PlayerbotAI::IsTank(player)))
+        {
+            _untankedSinceMs = 0;
+            return false;
+        }
+
+        if (!_untankedSinceMs)
+            _untankedSinceMs = now;
+        return getMSTimeDiff(_untankedSinceMs, now) < ThreatResetHoldMs;
+    }
+
+private:
+    static constexpr uint32 ObservationGapMs = 1000;
+
+    uint32 _lastAskedMs = 0;
+    uint32 _untankedSinceMs = 0;
+};
+}  // namespace Noth40
+
 template <class BossAiType>
 class GenericBossHelper : public AiObject
 {

@@ -67,6 +67,9 @@ public:
         creators["faerlina 40 hold worshipper"] = &RaidNaxxActionContext::faerlina_40_hold_worshipper;
         creators["maexxna 40 attack web wrap"] = &RaidNaxxActionContext::maexxna_40_attack_web_wrap;
         creators["maexxna 40 web spray hot"] = &RaidNaxxActionContext::maexxna_40_web_spray_hot;
+        creators["noth 40 choose target"] = &RaidNaxxActionContext::noth_40_choose_target;
+        creators["noth 40 remove curse"] = &RaidNaxxActionContext::noth_40_remove_curse;
+        creators["noth 40 hold attack"] = &RaidNaxxActionContext::noth_40_hold_attack;
 
         creators["gluth choose target"] = &RaidNaxxActionContext::gluth_choose_target;
         creators["gluth position"] = &RaidNaxxActionContext::gluth_position;
@@ -187,6 +190,9 @@ private:
     }
     static Action* maexxna_40_attack_web_wrap(PlayerbotAI* botAI) { return new Maexxna40AttackWebWrapAction(botAI); }
     static Action* maexxna_40_web_spray_hot(PlayerbotAI* botAI) { return new Maexxna40WebSprayHotAction(botAI); }
+    static Action* noth_40_choose_target(PlayerbotAI* botAI) { return new Noth40ChooseTargetAction(botAI); }
+    static Action* noth_40_remove_curse(PlayerbotAI* botAI) { return new Noth40RemoveCurseAction(botAI); }
+    static Action* noth_40_hold_attack(PlayerbotAI* botAI) { return new Noth40HoldAttackAction(botAI); }
     static Action* gluth_choose_target(PlayerbotAI* botAI) { return new GluthChooseTargetAction(botAI); }
     static Action* gluth_position(PlayerbotAI* botAI) { return new GluthPositionAction(botAI); }
     static Action* gluth_slowdown(PlayerbotAI* botAI) { return new GluthSlowdownAction(botAI); }
