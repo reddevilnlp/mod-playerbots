@@ -433,6 +433,29 @@ private:
     GluthBossHelper helper;
 };
 
+class Gluth40FrenzyTrigger : public Trigger
+{
+public:
+    Gluth40FrenzyTrigger(PlayerbotAI* botAI) : Trigger(botAI, "gluth 40 frenzy"), helper(botAI) {}
+    bool IsActive() override;
+
+private:
+    GluthBossHelper helper;
+    uint32 _laneCheckedMs = 0;
+    bool _laneHunter = false;
+};
+
+class Gluth40FearWardTrigger : public Trigger
+{
+public:
+    Gluth40FearWardTrigger(PlayerbotAI* botAI) : Trigger(botAI, "gluth 40 fear ward"), helper(botAI) {}
+    bool IsActive() override;
+
+private:
+    GluthBossHelper helper;
+    Gluth40::FearWardRoster _roster;
+};
+
 class LoathebTrigger : public Trigger
 {
 public:

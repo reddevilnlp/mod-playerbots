@@ -8,6 +8,7 @@
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 #include "SharedDefines.h"
+#include <cmath>
 
 bool GluthChooseTargetAction::Execute(Event /*event*/)
 {
@@ -189,4 +190,46 @@ bool GluthSlowdownAction::Execute(Event /*event*/)
             break;
     }
     return false;
+}
+
+namespace
+{
+// A point at reach from the target, on the bot's side of it.
+Position PointInReach(Unit const* target, Unit const* bot, float reach)
+{
+    float const distance = reach + target->GetCombatReach();
+    float const angle = target->GetAngle(bot);
+    return Position(target->GetPositionX() + std::cos(angle) * distance,
+                    target->GetPositionY() + std::sin(angle) * distance, bot->GetPositionZ());
+}
+}  // namespace
+
+bool Gluth40TranquilizingShotAction::Execute(Event /*event*/)
+{
+    Unit* gluth = AI_VALUE2(Unit*, "find target", "gluth");
+    if (!gluth)
+        return false;
+
+    if (bot->GetDistance(gluth) > Gluth40::TranquilizingShotReach)
+    {
+        Position const pos = PointInReach(gluth, bot, Gluth40::TranquilizingShotReach - 2.0f);
+        return MoveTo(NAXX_MAP_ID, pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(), false, false, false,
+                      false, MovementPriority::MOVEMENT_COMBAT);
+    }
+    return botAI->CastSpell(Gluth40::SpellTranquilizingShot, gluth);
+}
+
+bool Gluth40FearWardAction::Execute(Event /*event*/)
+{
+    Player* tank = _roster.TankToWard(bot, AI_VALUE2(Unit*, "find target", "gluth"));
+    if (!tank)
+        return false;
+
+    if (bot->GetDistance(tank) > Gluth40::FearWardReach)
+    {
+        Position const pos = PointInReach(tank, bot, Gluth40::FearWardReach - 2.0f);
+        return MoveTo(NAXX_MAP_ID, pos.GetPositionX(), pos.GetPositionY(), pos.GetPositionZ(), false, false, false,
+                      false, MovementPriority::MOVEMENT_COMBAT);
+    }
+    return botAI->CastSpell(Gluth40::SpellFearWard, tank);
 }

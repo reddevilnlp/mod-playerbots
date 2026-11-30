@@ -544,6 +544,10 @@ float GluthGenericMultiplier::GetValue(Action* action)
         return 0.0f;
     }
 
+    // "gluth 40 fear ward" wards both of his tanks, one priest at a time.
+    if (IsNaxx40(bot) && dynamic_cast<CastFearWardOnMainTankAction*>(action))
+        return 0.0f;
+
     if (PlayerbotAI::IsMainTank(bot))
     {
         Aura* aura = NaxxSpellIds::GetAnyAura(bot, {NaxxSpellIds::MortalWound10, NaxxSpellIds::MortalWound25});

@@ -82,6 +82,8 @@ public:
 
         creators["gluth"] = &RaidNaxxTriggerContext::gluth;
         creators["gluth main tank mortal wound"] = &RaidNaxxTriggerContext::gluth_main_tank_mortal_wound;
+        creators["gluth 40 frenzy"] = &RaidNaxxTriggerContext::gluth_40_frenzy;
+        creators["gluth 40 fear ward"] = &RaidNaxxTriggerContext::gluth_40_fear_ward;
 
         creators["loatheb"] = &RaidNaxxTriggerContext::loatheb;
         creators["loatheb 40 healer idle"] = &RaidNaxxTriggerContext::loatheb_40_healer_idle;
@@ -219,6 +221,8 @@ private:
     static Trigger* patchwerk_40_melee_threat(PlayerbotAI* botAI) { return new Patchwerk40MeleeThreatTrigger(botAI); }
     static Trigger* gluth(PlayerbotAI* botAI) { return new GluthTrigger(botAI); }
     static Trigger* gluth_main_tank_mortal_wound(PlayerbotAI* botAI) { return new GluthMainTankMortalWoundTrigger(botAI); }
+    static Trigger* gluth_40_frenzy(PlayerbotAI* botAI) { return new Gluth40FrenzyTrigger(botAI); }
+    static Trigger* gluth_40_fear_ward(PlayerbotAI* botAI) { return new Gluth40FearWardTrigger(botAI); }
     static Trigger* loatheb(PlayerbotAI* botAI) { return new LoathebTrigger(botAI); }
     static Trigger* loatheb_40_healer_idle(PlayerbotAI* botAI) { return new Loatheb40HealerIdleTrigger(botAI); }
     static Trigger* loatheb_40_low_health(PlayerbotAI* botAI) { return new Loatheb40LowHealthTrigger(botAI); }

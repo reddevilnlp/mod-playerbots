@@ -412,6 +412,24 @@ private:
     GluthBossHelper helper;
 };
 
+// Walks into reach when needed, so it does not depend on the current target.
+class Gluth40TranquilizingShotAction : public MovementAction
+{
+public:
+    Gluth40TranquilizingShotAction(PlayerbotAI* botAI) : MovementAction(botAI, "gluth 40 tranquilizing shot") {}
+    bool Execute(Event event) override;
+};
+
+class Gluth40FearWardAction : public MovementAction
+{
+public:
+    Gluth40FearWardAction(PlayerbotAI* botAI) : MovementAction(botAI, "gluth 40 fear ward") {}
+    bool Execute(Event event) override;
+
+private:
+    Gluth40::FearWardRoster _roster;
+};
+
 class LoathebPositionAction : public MovementAction
 {
 public:

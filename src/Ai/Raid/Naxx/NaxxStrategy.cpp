@@ -278,6 +278,15 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         { NextAction("taunt spell", ACTION_RAID + 1) }
     ));
 
+    // Above "gluth position", which holds the ranged and healers out of reach of him.
+    triggers.push_back(new TriggerNode("gluth 40 frenzy",
+        { NextAction("gluth 40 tranquilizing shot", ACTION_RAID + 2) }
+    ));
+
+    triggers.push_back(new TriggerNode("gluth 40 fear ward",
+        { NextAction("gluth 40 fear ward", ACTION_RAID + 2) }
+    ));
+
     // Loatheb
     triggers.push_back(
         new TriggerNode("loatheb",

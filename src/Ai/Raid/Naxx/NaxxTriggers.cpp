@@ -279,6 +279,33 @@ bool GluthMainTankMortalWoundTrigger::IsActive()
     return true;
 }
 
+bool Gluth40FrenzyTrigger::IsActive()
+{
+    if (bot->getClass() != CLASS_HUNTER || !IsNaxx40(bot) || !bot->HasSpell(Gluth40::SpellTranquilizingShot) ||
+        bot->HasSpellCooldown(Gluth40::SpellTranquilizingShot) || !helper.UpdateBossAI())
+        return false;
+
+    int32 const frenzyAgeMs = Gluth40::FrenzyAgeMs(AI_VALUE2(Unit*, "find target", "gluth"));
+    if (frenzyAgeMs < 0)
+        return false;
+
+    uint32 const now = getMSTime();
+    if (!_laneCheckedMs || getMSTimeDiff(_laneCheckedMs, now) >= Gluth40::RosterRefreshMs)
+    {
+        _laneCheckedMs = now;
+        _laneHunter = Gluth40::IsLaneHunter(botAI, bot);
+    }
+    return !_laneHunter || frenzyAgeMs >= Gluth40::LaneHunterGraceMs;
+}
+
+bool Gluth40FearWardTrigger::IsActive()
+{
+    if (bot->getClass() != CLASS_PRIEST || !IsNaxx40(bot) || !helper.UpdateBossAI())
+        return false;
+
+    return _roster.TankToWard(bot, AI_VALUE2(Unit*, "find target", "gluth")) != nullptr;
+}
+
 bool KelthuzadTrigger::IsActive() { return helper.UpdateBossAI(); }
 
 bool KelthuzadDetonateManaTrigger::IsActive() { return bot->HasAura(NaxxSpellIds::DetonateMana); }

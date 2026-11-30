@@ -21,6 +21,7 @@
 #include "ScriptedCreature.h"
 #include "SharedDefines.h"
 #include "Spell.h"
+#include "SpellAuras.h"
 #include "ThreatManager.h"
 #include "Timer.h"
 #include <algorithm>
@@ -842,6 +843,93 @@ private:
     Unit* _unit = nullptr;
     uint32 _combat_start_ms = 0;
 };
+
+// Gluth 40 gains Frenzy (28371, an Enrage effect: +99% attack speed, +49% damage, 8 s) every 10 s and roars every 20 s
+// (29685, a 5 s fear within 20 yd). Hunters off the chow lanes Tranquilizing Shot him whatever they are shooting; the
+// lane hunters only when nobody did within LaneHunterGraceMs. One priest at a time Fear Wards his tanks.
+namespace Gluth40
+{
+static constexpr uint32 SpellFrenzy = 28371;
+static constexpr uint32 SpellTranquilizingShot = 19801;
+static constexpr uint32 SpellFearWard = 6346;
+static constexpr int32 LaneHunterGraceMs = 1500;
+static constexpr float TranquilizingShotReach = 30.0f;  // the shot reaches 35 yd
+static constexpr float FearWardReach = 26.0f;           // the ward reaches 30 yd
+static constexpr uint32 RosterRefreshMs = 1000;
+
+// The hunters at the chow lanes: the first two in group order, as "gluth position" places them.
+inline bool IsLaneHunter(PlayerbotAI* botAI, Player* bot)
+{
+    int32 const index = botAI->GetClassIndex(bot, CLASS_HUNTER);
+    return index == 0 || index == 1;
+}
+
+// How long Frenzy has been on Gluth, or -1 without it.
+inline int32 FrenzyAgeMs(Unit* gluth)
+{
+    Aura const* frenzy = gluth ? gluth->GetAura(SpellFrenzy) : nullptr;
+    return frenzy ? frenzy->GetMaxDuration() - frenzy->GetDuration() : -1;
+}
+
+class FearWardRoster
+{
+public:
+    // The tank the bot should ward now, or nullptr when it is not the bot's turn.
+    Player* TankToWard(Player* bot, Unit* gluth)
+    {
+        uint32 const now = getMSTime();
+        if (!_refreshedMs || getMSTimeDiff(_refreshedMs, now) >= RosterRefreshMs)
+        {
+            _refreshedMs = now;
+            Refresh(bot);
+        }
+        if (_warder != bot->GetGUID() || !gluth)
+            return nullptr;
+
+        // The one he is hitting first, then the other.
+        Unit* victim = gluth->GetVictim();
+        Player* first = victim ? victim->ToPlayer() : nullptr;
+        for (Player* tank : {first, ObjectAccessor::FindPlayer(_mainTank), ObjectAccessor::FindPlayer(_assistTank)})
+        {
+            if (tank && tank->IsAlive() && tank->IsInMap(bot) && PlayerbotAI::IsTank(tank) &&
+                !tank->HasAura(SpellFearWard))
+                return tank;
+        }
+        return nullptr;
+    }
+
+private:
+    void Refresh(Player* bot)
+    {
+        _warder.Clear();
+        _mainTank.Clear();
+        _assistTank.Clear();
+        Group* group = bot->GetGroup();
+        if (!group)
+            return;
+
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (!member || !member->IsAlive() || !member->IsInMap(bot))
+                continue;
+
+            if (PlayerbotAI::IsMainTank(member))
+                _mainTank = member->GetGUID();
+            else if (PlayerbotAI::IsAssistTankOfIndex(member, 0))
+                _assistTank = member->GetGUID();
+            else if (_warder.IsEmpty() && member->getClass() == CLASS_PRIEST && GET_PLAYERBOT_AI(member) &&
+                     member->HasSpell(SpellFearWard) && !member->HasSpellCooldown(SpellFearWard))
+                _warder = member->GetGUID();
+        }
+    }
+
+    uint32 _refreshedMs = 0;
+    ObjectGuid _warder;
+    ObjectGuid _mainTank;
+    ObjectGuid _assistTank;
+};
+}  // namespace Gluth40
 
 class LoathebBossHelper : public AiObject
 {
