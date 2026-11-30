@@ -290,6 +290,10 @@ class Patchwerk40SoakerTrigger : public Trigger
 public:
     Patchwerk40SoakerTrigger(PlayerbotAI* botAI) : Trigger(botAI, "patchwerk 40 soaker") {}
     bool IsActive() override;
+
+private:
+    uint32 _checkedMs = 0;
+    bool _soaker = false;
 };
 
 class Patchwerk40MeleeThreatTrigger : public Trigger

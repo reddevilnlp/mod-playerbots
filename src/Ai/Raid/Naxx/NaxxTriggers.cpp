@@ -418,7 +418,20 @@ bool Noth40ThreatResetTrigger::IsActive()
     return spell && spell->m_targets.GetUnitTarget() == noth;
 }
 
-bool Patchwerk40SoakerTrigger::IsActive() { return Patchwerk40::IsActive(bot) && Patchwerk40::IsSoaker(bot); }
+bool Patchwerk40SoakerTrigger::IsActive()
+{
+    if (!PlayerbotAI::IsTank(bot) || !Patchwerk40::IsActive(bot))
+        return false;
+
+    // The assist tank order walks the group; it only changes when a tank dies or the roles change.
+    uint32 const now = getMSTime();
+    if (!_checkedMs || getMSTimeDiff(_checkedMs, now) >= Patchwerk40::RefreshMs)
+    {
+        _checkedMs = now;
+        _soaker = Patchwerk40::IsSoaker(bot);
+    }
+    return _soaker;
+}
 
 bool Patchwerk40MeleeThreatTrigger::IsActive()
 {
