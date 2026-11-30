@@ -267,26 +267,22 @@ private:
     Noth40::ThreatResetWindow _threatReset;
 };
 
-//class PatchwerkTankTrigger : public Trigger
-//{
-//public:
-//    PatchwerkTankTrigger(PlayerbotAI* botAI) : Trigger(botAI, "patchwerk tank") {}
-//    bool IsActive() override;
-//};
-//
-//class PatchwerkNonTankTrigger : public Trigger
-//{
-//public:
-//    PatchwerkNonTankTrigger(PlayerbotAI* botAI) : Trigger(botAI, "patchwerk non-tank") {}
-//    bool IsActive() override;
-//};
-//
-//class PatchwerkRangedTrigger : public Trigger
-//{
-//public:
-//    PatchwerkRangedTrigger(PlayerbotAI* botAI) : Trigger(botAI, "patchwerk ranged") {}
-//    bool IsActive() override;
-//};
+class Patchwerk40SoakerTrigger : public Trigger
+{
+public:
+    Patchwerk40SoakerTrigger(PlayerbotAI* botAI) : Trigger(botAI, "patchwerk 40 soaker") {}
+    bool IsActive() override;
+};
+
+class Patchwerk40MeleeThreatTrigger : public Trigger
+{
+public:
+    Patchwerk40MeleeThreatTrigger(PlayerbotAI* botAI) : Trigger(botAI, "patchwerk 40 melee threat") {}
+    bool IsActive() override;
+
+private:
+    Patchwerk40::ThreatGate _gate;
+};
 
 class ThaddiusPhasePetTrigger : public Trigger
 {

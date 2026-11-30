@@ -67,6 +67,37 @@ bool IsTauntSpell(std::string const& spell)
 
 }  // namespace
 
+float Patchwerk40Multiplier::GetValue(Action* action)
+{
+    if (!Patchwerk40::IsActive(bot))
+        return 1.0f;
+
+    auto* spellAction = dynamic_cast<CastSpellAction*>(action);
+    // "patchwerk 40 soak" keeps the soakers on him; the tanks keep the top threat spots without taunting.
+    if (PlayerbotAI::IsTank(bot))
+    {
+        bool const soakerAction =
+            dynamic_cast<TankAssistAction*>(action) || (spellAction && IsTauntSpell(spellAction->getSpell()));
+        return soakerAction && Patchwerk40::IsSoaker(bot) ? 0.0f : 1.0f;
+    }
+
+    if (!Patchwerk40::IsMeleeDps(bot) || dynamic_cast<Patchwerk40StepOutAction*>(action))
+        return 1.0f;
+
+    bool const moves = dynamic_cast<MovementAction*>(action) || dynamic_cast<CastReachTargetSpellAction*>(action);
+    if (!moves && !spellAction && !dynamic_cast<AttackAction*>(action))
+        return 1.0f;
+
+    Unit* patchwerk = AI_VALUE2(Unit*, "find target", "patchwerk");
+    if (!patchwerk || !_gate.MustStayOut(bot, patchwerk))
+        return 1.0f;
+
+    if (spellAction && !moves)
+        return action->GetTarget() == patchwerk ? 0.0f : 1.0f;
+
+    return 0.0f;
+}
+
 float GrobbulusMultiplier::GetValue(Action* action)
 {
     Unit* boss = AI_VALUE2(Unit*, "find target", "grobbulus");

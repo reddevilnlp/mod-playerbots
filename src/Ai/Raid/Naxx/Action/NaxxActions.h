@@ -442,12 +442,21 @@ public:
     bool isUseful() override;
 };
 
-//class PatchwerkRangedPositionAction : public MovementAction
-//{
-//public:
-//    PatchwerkRangedPositionAction(PlayerbotAI* botAI) : MovementAction(botAI, "patchwerk ranged position") {}
-//    bool Execute(Event event) override;
-//};
+class Patchwerk40SoakAction : public AttackAction
+{
+public:
+    Patchwerk40SoakAction(PlayerbotAI* botAI) : AttackAction(botAI, "patchwerk 40 soak") {}
+    bool Execute(Event event) override;
+    bool isUseful() override;
+};
+
+// A melee DPS too close to the tanks' threat stops hitting and stands just out of melee range.
+class Patchwerk40StepOutAction : public MovementAction
+{
+public:
+    Patchwerk40StepOutAction(PlayerbotAI* botAI) : MovementAction(botAI, "patchwerk 40 step out") {}
+    bool Execute(Event event) override;
+};
 
 // Naxxramas 40 Four Horsemen. One planner per bot computes the tick's assignment; the job actions
 // run one part of it each, in their own relevance.

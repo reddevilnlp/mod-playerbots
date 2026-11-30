@@ -335,35 +335,16 @@ bool Noth40ThreatResetTrigger::IsActive()
     return spell && spell->m_targets.GetUnitTarget() == noth;
 }
 
-//bool PatchwerkTankTrigger::IsActive()
-//{
-//    Unit* boss = AI_VALUE2(Unit*, "find target", "patchwerk");
-//    if (!boss)
-//    {
-//        return false;
-//    }
-//    return !PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsRanged(bot);
-//}
-//
-//bool PatchwerkRangedTrigger::IsActive()
-//{
-//    Unit* boss = AI_VALUE2(Unit*, "find target", "patchwerk");
-//    if (!boss)
-//    {
-//        return false;
-//    }
-//    return !PlayerbotAI::IsTank(bot) && PlayerbotAI::IsRanged(bot);
-//}
-//
-//bool PatchwerkNonTankTrigger::IsActive()
-//{
-//    Unit* boss = AI_VALUE2(Unit*, "find target", "patchwerk");
-//    if (!boss)
-//    {
-//        return false;
-//    }
-//    return !PlayerbotAI::IsTank(bot);
-//}
+bool Patchwerk40SoakerTrigger::IsActive() { return Patchwerk40::IsActive(bot) && Patchwerk40::IsSoaker(bot); }
+
+bool Patchwerk40MeleeThreatTrigger::IsActive()
+{
+    if (!Patchwerk40::IsMeleeDps(bot) || !Patchwerk40::IsActive(bot))
+        return false;
+
+    Unit* patchwerk = AI_VALUE2(Unit*, "find target", "patchwerk");
+    return patchwerk && _gate.MustStayOut(bot, patchwerk);
+}
 
 bool LoathebTrigger::IsActive() { return helper.UpdateBossAI(); }
 

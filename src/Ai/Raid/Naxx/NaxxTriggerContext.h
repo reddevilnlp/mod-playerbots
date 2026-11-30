@@ -75,9 +75,8 @@ public:
         creators["noth 40 curse"] = &RaidNaxxTriggerContext::noth_40_curse;
         creators["noth 40 main tank lost noth"] = &RaidNaxxTriggerContext::noth_40_main_tank_lost_noth;
         creators["noth 40 threat reset"] = &RaidNaxxTriggerContext::noth_40_threat_reset;
-        //creators["patchwerk tank"] = &RaidNaxxTriggerContext::patchwerk_tank;
-        //creators["patchwerk non-tank"] = &RaidNaxxTriggerContext::patchwerk_non_tank;
-        //creators["patchwerk ranged"] = &RaidNaxxTriggerContext::patchwerk_ranged;
+        creators["patchwerk 40 soaker"] = &RaidNaxxTriggerContext::patchwerk_40_soaker;
+        creators["patchwerk 40 melee threat"] = &RaidNaxxTriggerContext::patchwerk_40_melee_threat;
 
         creators["gluth"] = &RaidNaxxTriggerContext::gluth;
         creators["gluth main tank mortal wound"] = &RaidNaxxTriggerContext::gluth_main_tank_mortal_wound;
@@ -206,9 +205,8 @@ private:
     static Trigger* noth_40_curse(PlayerbotAI* botAI) { return new Noth40CurseTrigger(botAI); }
     static Trigger* noth_40_main_tank_lost_noth(PlayerbotAI* botAI) { return new Noth40MainTankLostNothTrigger(botAI); }
     static Trigger* noth_40_threat_reset(PlayerbotAI* botAI) { return new Noth40ThreatResetTrigger(botAI); }
-    //static Trigger* patchwerk_tank(PlayerbotAI* botAI) { return new PatchwerkTankTrigger(botAI); }
-    //static Trigger* patchwerk_non_tank(PlayerbotAI* botAI) { return new PatchwerkNonTankTrigger(botAI); }
-    //static Trigger* patchwerk_ranged(PlayerbotAI* botAI) { return new PatchwerkRangedTrigger(botAI); }
+    static Trigger* patchwerk_40_soaker(PlayerbotAI* botAI) { return new Patchwerk40SoakerTrigger(botAI); }
+    static Trigger* patchwerk_40_melee_threat(PlayerbotAI* botAI) { return new Patchwerk40MeleeThreatTrigger(botAI); }
     static Trigger* gluth(PlayerbotAI* botAI) { return new GluthTrigger(botAI); }
     static Trigger* gluth_main_tank_mortal_wound(PlayerbotAI* botAI) { return new GluthMainTankMortalWoundTrigger(botAI); }
     static Trigger* loatheb(PlayerbotAI* botAI) { return new LoathebTrigger(botAI); }

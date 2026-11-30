@@ -21,10 +21,12 @@
 #include "ScriptedCreature.h"
 #include "SharedDefines.h"
 #include "Spell.h"
+#include "ThreatManager.h"
 #include "Timer.h"
 #include <algorithm>
 #include <array>
 #include <string>
+#include <utility>
 #include <vector>
 
 class Aura;
@@ -190,6 +192,81 @@ inline bool IsNearHold(WorldObject const* object, float radius)
     return object && object->GetDistance2d(HoldX, HoldY) <= radius;
 }
 }  // namespace Heigan40
+
+// Hateful Strike (every 1.2 s) hits the higher-HP of the 2nd and 3rd units in melee range by threat, never the 1st,
+// and adds 500 threat to the top 3. The main tank and up to three assist tanks (the soakers) hold those spots; a melee
+// DPS stands in melee range only while enough tanks in melee are well above its threat.
+namespace Patchwerk40
+{
+static constexpr uint32 Encounter = 0;  // BOSS_PATCHWERK
+static constexpr uint8 SoakerSlots = 3;
+static constexpr uint8 ShieldTanks = 3;  // tanks above a melee DPS that keep it out of the 2nd and 3rd spots
+static constexpr float SafeThreatRatio = 0.8f;
+static constexpr float StepOutMargin = 4.0f;  // past melee range, with the 2.66 yd leeway of moving units
+static constexpr uint32 RefreshMs = 500;
+
+inline bool IsActive(Player* bot)
+{
+    if (!IsNaxx40(bot) || !bot->IsAlive())
+        return false;
+    InstanceScript* instance = bot->GetInstanceScript();
+    return instance && instance->GetBossState(Encounter) == IN_PROGRESS;
+}
+
+inline bool IsSoaker(Player* bot) { return GetAssistTankSlot(bot, SoakerSlots) >= 0; }
+
+inline bool IsMeleeDps(Player* bot) { return !PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsRanged(bot); }
+
+class ThreatGate
+{
+public:
+    // True while the bot's threat is too close to the tanks' for it to stand in melee range.
+    bool MustStayOut(Player* bot, Unit* patchwerk)
+    {
+        uint32 const now = getMSTime();
+        if (_refreshedMs && getMSTimeDiff(_refreshedMs, now) < RefreshMs)
+            return _mustStayOut;
+        _refreshedMs = now;
+        _mustStayOut = Compute(bot, patchwerk);
+        return _mustStayOut;
+    }
+
+private:
+    static bool Compute(Player* bot, Unit* patchwerk)
+    {
+        Group* group = bot->GetGroup();
+        if (!group || !patchwerk)
+            return false;
+
+        std::array<float, ShieldTanks> top{};  // highest tank threats in melee range, descending
+        uint8 tanks = 0;
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (!member || member == bot || !member->IsAlive() || !member->IsInMap(bot) ||
+                !PlayerbotAI::IsTank(member) || !patchwerk->IsWithinMeleeRange(member))
+                continue;
+
+            float threat = patchwerk->GetThreatMgr().GetThreat(member);
+            for (float& slot : top)
+            {
+                if (threat > slot)
+                    std::swap(threat, slot);
+            }
+            ++tanks;
+        }
+        // No tank in melee yet: a melee DPS would be the only target.
+        if (!tanks)
+            return true;
+
+        float const shield = top[std::min<uint8>(tanks, ShieldTanks) - 1];
+        return patchwerk->GetThreatMgr().GetThreat(bot) >= shield * SafeThreatRatio;
+    }
+
+    uint32 _refreshedMs = 0;
+    bool _mustStayOut = true;
+};
+}  // namespace Patchwerk40
 
 // Razuvious hits far too hard for a player tank. Two priests each Mind Control one Understudy, and the two take turns
 // with Taunt and Bone Barrier, so he always fights a controlled Understudy. Assist tanks hold the spare Understudies

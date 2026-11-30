@@ -81,7 +81,8 @@ public:
         creators["gluth position"] = &RaidNaxxActionContext::gluth_position;
         creators["gluth slowdown"] = &RaidNaxxActionContext::gluth_slowdown;
 
-        //creators["patchwerk ranged position"] = &RaidNaxxActionContext::patchwerk_ranged_position;
+        creators["patchwerk 40 soak"] = &RaidNaxxActionContext::patchwerk_40_soak;
+        creators["patchwerk 40 step out"] = &RaidNaxxActionContext::patchwerk_40_step_out;
 
         creators["loatheb position"] = &RaidNaxxActionContext::loatheb_position;
         creators["loatheb choose target"] = &RaidNaxxActionContext::loatheb_choose_target;
@@ -211,7 +212,8 @@ private:
     static Action* gluth_choose_target(PlayerbotAI* botAI) { return new GluthChooseTargetAction(botAI); }
     static Action* gluth_position(PlayerbotAI* botAI) { return new GluthPositionAction(botAI); }
     static Action* gluth_slowdown(PlayerbotAI* botAI) { return new GluthSlowdownAction(botAI); }
-    //static Action* patchwerk_ranged_position(PlayerbotAI* botAI) { return new PatchwerkRangedPositionAction(botAI); }
+    static Action* patchwerk_40_soak(PlayerbotAI* botAI) { return new Patchwerk40SoakAction(botAI); }
+    static Action* patchwerk_40_step_out(PlayerbotAI* botAI) { return new Patchwerk40StepOutAction(botAI); }
     static Action* loatheb_position(PlayerbotAI* botAI) { return new LoathebPositionAction(botAI); }
     static Action* loatheb_choose_target(PlayerbotAI* botAI) { return new LoathebChooseTargetAction(botAI); }
     static Action* loatheb_40_healer_attack(PlayerbotAI* botAI) { return new Loatheb40HealerAttackAction(botAI); }

@@ -10,6 +10,16 @@
 #include "Multiplier.h"
 #include "NaxxBossHelper.h"
 
+class Patchwerk40Multiplier : public Multiplier
+{
+public:
+    Patchwerk40Multiplier(PlayerbotAI* botAI) : Multiplier(botAI, "patchwerk 40") {}
+    float GetValue(Action* action) override;
+
+private:
+    Patchwerk40::ThreatGate _gate;
+};
+
 class GrobbulusMultiplier : public Multiplier
 {
 public:
