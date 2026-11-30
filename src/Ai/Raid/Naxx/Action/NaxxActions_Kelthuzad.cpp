@@ -26,11 +26,31 @@ bool KelthuzadChooseTargetAction::Execute(Event /*event*/)
     Unit* target = nullptr;
     Unit *target_soldier = nullptr, *target_weaver = nullptr, *target_abomination = nullptr, *target_kelthuzad = nullptr,
          *target_guardian = nullptr;
-    float const holdRadius = IsNaxx40(bot) ? KelthuzadBossHelper::Naxx40HoldRadius : 30.0f;
+    bool const naxx40 = IsNaxx40(bot);
+    float const holdRadius = naxx40 ? KelthuzadBossHelper::Naxx40HoldRadius : 30.0f;
+
+    // Naxx 40: the first Guardians (GUID order) belong to the live shackle priests, one each, and any hit frees a
+    // shackled one. Only the Guardians past the roster are the assist tanks'.
+    std::vector<ObjectGuid> shackleOwned;
+    if (naxx40)
+    {
+        for (ObjectGuid const guid : attackers)
+        {
+            if (Kelthuzad40::IsGuardian(botAI->GetUnit(guid)))
+                shackleOwned.push_back(guid);
+        }
+        std::sort(shackleOwned.begin(), shackleOwned.end());
+        shackleOwned.resize(std::min(shackleOwned.size(), _shackleRoster.Get(bot).size()));
+    }
+
     for (auto i = attackers.begin(); i != attackers.end(); ++i)
     {
         Unit* unit = botAI->GetUnit(*i);
         if (!unit)
+            continue;
+
+        if (naxx40 && (Kelthuzad40::IsShackledGuardian(unit) ||
+                       std::find(shackleOwned.begin(), shackleOwned.end(), *i) != shackleOwned.end()))
             continue;
 
         if (botAI->EqualLowercaseName(unit->GetName(), "guardian of icecrown"))
@@ -110,7 +130,16 @@ bool KelthuzadChooseTargetAction::Execute(Event /*event*/)
             break;
         }
     }
-    if (context->GetValue<Unit*>("current target")->Get() == target)
+    Unit* const current = context->GetValue<Unit*>("current target")->Get();
+    if (!target && naxx40 && Kelthuzad40::IsShackledGuardian(current))
+    {
+        context->GetValue<Unit*>("current target")->Set(nullptr);
+        bot->SetTarget(ObjectGuid::Empty);
+        bot->AttackStop();
+        return true;
+    }
+
+    if (current == target)
         return false;
 
     if (target_kelthuzad && target == target_kelthuzad)
@@ -255,4 +284,50 @@ bool KelthuzadDetonateManaAction::Execute(Event /*event*/)
         return MoveAway(kelthuzad, step);
 
     return MoveAway(nearest, step);
+}
+
+bool Kelthuzad40ShackleAction::isUseful()
+{
+    Unit* guardian = FindGuardian();
+    if (!guardian)
+        return false;
+
+    Aura const* shackle = Kelthuzad40::GetShackle(guardian, bot->GetGUID());
+    if (shackle && shackle->GetDuration() > Kelthuzad40::ShackleRefreshMs)
+        return false;
+
+    // Already casting it; a second cast would only interrupt the first.
+    Spell const* cast = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    return !cast || std::find(Kelthuzad40::SpellShackle.begin(), Kelthuzad40::SpellShackle.end(),
+                              cast->GetSpellInfo()->Id) == Kelthuzad40::SpellShackle.end();
+}
+
+bool Kelthuzad40ShackleAction::Execute(Event /*event*/)
+{
+    Unit* guardian = FindGuardian();
+    if (!guardian)
+        return false;
+
+    if (bot->GetExactDist2d(guardian) > Kelthuzad40::ShackleRange || !bot->IsWithinLOSInMap(guardian))
+        return MoveNear(guardian, Kelthuzad40::ShackleRange - 3.0f, MovementPriority::MOVEMENT_COMBAT);
+
+    return botAI->CastSpell("shackle undead", guardian);
+}
+
+Unit* Kelthuzad40ShackleAction::FindGuardian()
+{
+    int32 const slot = _roster.Slot(bot);
+    if (slot < 0)
+        return nullptr;
+
+    std::vector<Unit*> guardians;
+    for (ObjectGuid const guid : AI_VALUE(GuidVector, "attackers"))
+    {
+        Unit* unit = botAI->GetUnit(guid);
+        if (Kelthuzad40::IsGuardian(unit))
+            guardians.push_back(unit);
+    }
+    // They arrive one by one and GUIDs grow, so a priest keeps its Guardian as the others come in.
+    std::sort(guardians.begin(), guardians.end(), [](Unit* a, Unit* b) { return a->GetGUID() < b->GetGUID(); });
+    return static_cast<size_t>(slot) < guardians.size() ? guardians[slot] : nullptr;
 }

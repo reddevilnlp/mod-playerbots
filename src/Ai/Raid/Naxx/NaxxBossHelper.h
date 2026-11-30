@@ -436,6 +436,102 @@ private:
 };
 }  // namespace Razuvious40
 
+namespace Kelthuzad40
+{
+static constexpr uint32 Encounter = 14;          // BOSS_KELTHUZAD
+static constexpr uint32 NpcGuardian40 = 351076;  // "Guardian of Icecrown" in mod-individual-progression
+static constexpr uint8 PriestCount = 3;
+static constexpr float ShackleRange = 28.0f;     // the spell reaches 30 yd
+static constexpr int32 ShackleRefreshMs = 6000;  // recast with the 1.5 s cast and a missed cast to spare
+static constexpr std::array<uint32, 3> SpellShackle = {9484, 9485, 10955};
+
+inline bool IsActive(Player* bot)
+{
+    if (!IsNaxx40(bot) || !bot->IsAlive())
+        return false;
+    InstanceScript* instance = bot->GetInstanceScript();
+    return instance && instance->GetBossState(Encounter) == IN_PROGRESS;
+}
+
+inline bool IsGuardian(Unit const* unit) { return unit && unit->IsAlive() && unit->GetEntry() == NpcGuardian40; }
+
+// Any rank, from any caster; null when not shackled.
+inline Aura* GetShackle(Unit* unit, ObjectGuid caster = ObjectGuid::Empty)
+{
+    for (uint32 const spell : SpellShackle)
+    {
+        if (Aura* aura = unit->GetAura(spell, caster))
+            return aura;
+    }
+    return nullptr;
+}
+
+// Damage breaks Shackle Undead, so nobody attacks a shackled Guardian.
+inline bool IsShackledGuardian(Unit* unit) { return IsGuardian(unit) && GetShackle(unit); }
+
+inline bool KnowsShackle(Player* player)
+{
+    for (uint32 const spell : SpellShackle)
+    {
+        if (player->HasSpell(spell))
+            return true;
+    }
+    return false;
+}
+
+// The bot priests that keep the Guardians shackled: non-healers first, then the last healers in group order.
+// Each takes the Guardian of its slot in spawn (GUID) order; Guardians past the roster go to the assist tanks.
+class ShackleRoster
+{
+public:
+    std::vector<ObjectGuid> const& Get(Player* bot)
+    {
+        uint32 const now = getMSTime();
+        if (_refreshedMs && getMSTimeDiff(_refreshedMs, now) < RefreshMs)
+            return _priests;
+        _refreshedMs = now;
+        _priests.clear();
+
+        Group* group = bot->GetGroup();
+        if (!group)
+            return _priests;
+
+        std::vector<ObjectGuid> healers;
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (!member || member->getClass() != CLASS_PRIEST || !member->IsAlive() || !member->IsInMap(bot) ||
+                !GET_PLAYERBOT_AI(member) || !KnowsShackle(member))
+                continue;
+
+            if (PlayerbotAI::IsHeal(member))
+                healers.push_back(member->GetGUID());
+            else if (_priests.size() < PriestCount)
+                _priests.push_back(member->GetGUID());
+        }
+        for (auto healer = healers.rbegin(); healer != healers.rend() && _priests.size() < PriestCount; ++healer)
+            _priests.push_back(*healer);
+        return _priests;
+    }
+
+    // The roster slot of the bot, or -1 when it is not on the roster.
+    int32 Slot(Player* bot)
+    {
+        if (bot->getClass() != CLASS_PRIEST)
+            return -1;
+        std::vector<ObjectGuid> const& priests = Get(bot);
+        auto const self = std::find(priests.begin(), priests.end(), bot->GetGUID());
+        return self == priests.end() ? -1 : static_cast<int32>(self - priests.begin());
+    }
+
+private:
+    static constexpr uint32 RefreshMs = 1000;
+
+    uint32 _refreshedMs = 0;
+    std::vector<ObjectGuid> _priests;
+};
+}  // namespace Kelthuzad40
+
 template <class BossAiType>
 class GenericBossHelper : public AiObject
 {

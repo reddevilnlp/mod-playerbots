@@ -284,6 +284,7 @@ public:
 
 private:
     KelthuzadBossHelper helper;
+    Kelthuzad40::ShackleRoster _shackleRoster;
 };
 
 class KelthuzadPositionAction : public MovementAction
@@ -303,6 +304,20 @@ class KelthuzadDetonateManaAction : public MovementAction
 public:
     KelthuzadDetonateManaAction(PlayerbotAI* botAI) : MovementAction(botAI, "kel'thuzad detonate mana") {}
     bool Execute(Event event) override;
+};
+
+// Naxx 40: a roster priest keeps the Guardian of its slot shackled, recasting before the Shackle runs out.
+class Kelthuzad40ShackleAction : public MovementAction
+{
+public:
+    Kelthuzad40ShackleAction(PlayerbotAI* botAI) : MovementAction(botAI, "kel'thuzad 40 shackle") {}
+    bool isUseful() override;
+    bool Execute(Event event) override;
+
+private:
+    Unit* FindGuardian();
+
+    Kelthuzad40::ShackleRoster _roster;
 };
 
 class AnubrekhanChooseTargetAction : public AttackAction

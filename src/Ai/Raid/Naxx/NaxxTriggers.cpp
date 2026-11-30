@@ -310,6 +310,11 @@ bool KelthuzadTrigger::IsActive() { return helper.UpdateBossAI(); }
 
 bool KelthuzadDetonateManaTrigger::IsActive() { return bot->HasAura(NaxxSpellIds::DetonateMana); }
 
+bool Kelthuzad40ShackleTrigger::IsActive()
+{
+    return bot->getClass() == CLASS_PRIEST && Kelthuzad40::IsActive(bot) && _roster.Slot(bot) >= 0;
+}
+
 bool AnubrekhanTrigger::IsActive() {
     Unit* boss = AI_VALUE2(Unit*, "find target", "anub'rekhan");
     if (!boss)

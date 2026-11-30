@@ -200,6 +200,17 @@ public:
     bool IsActive() override;
 };
 
+// The Naxx 40 Shackle Undead roster priests while the fight is on.
+class Kelthuzad40ShackleTrigger : public Trigger
+{
+public:
+    Kelthuzad40ShackleTrigger(PlayerbotAI* botAI) : Trigger(botAI, "kel'thuzad 40 shackle") {}
+    bool IsActive() override;
+
+private:
+    Kelthuzad40::ShackleRoster _roster;
+};
+
 class AnubrekhanTrigger : public Trigger
 {
 public:

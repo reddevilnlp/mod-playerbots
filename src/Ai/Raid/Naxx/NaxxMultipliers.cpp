@@ -398,6 +398,9 @@ float KelthuzadGenericMultiplier::GetValue(Action* action)
     {
         return 0.0f;
     }
+    // "kel'thuzad 40 shackle" owns the Guardians: a priest holds one Shackle, so a stray cast frees its own Guardian.
+    if (IsNaxx40(bot) && dynamic_cast<CastShackleUndeadAction*>(action))
+        return 0.0f;
     // While Detonate Mana counts down, nothing walks the bot back into the raid.
     if (bot->HasAura(NaxxSpellIds::DetonateMana) && dynamic_cast<MovementAction*>(action) &&
         !dynamic_cast<KelthuzadDetonateManaAction*>(action) && !dynamic_cast<AvoidAoeAction*>(action))

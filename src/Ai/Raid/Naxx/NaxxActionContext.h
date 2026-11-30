@@ -67,6 +67,7 @@ public:
         creators["kel'thuzad choose target"] = &RaidNaxxActionContext::kelthuzad_choose_target;
         creators["kel'thuzad position"] = &RaidNaxxActionContext::kelthuzad_position;
         creators["kel'thuzad detonate mana"] = &RaidNaxxActionContext::kelthuzad_detonate_mana;
+        creators["kel'thuzad 40 shackle"] = &RaidNaxxActionContext::kelthuzad_40_shackle;
 
         creators["anub'rekhan choose target"] = &RaidNaxxActionContext::anubrekhan_choose_target;
         creators["anub'rekhan position"] = &RaidNaxxActionContext::anubrekhan_position;
@@ -201,6 +202,7 @@ private:
     static Action* kelthuzad_choose_target(PlayerbotAI* botAI) { return new KelthuzadChooseTargetAction(botAI); }
     static Action* kelthuzad_position(PlayerbotAI* botAI) { return new KelthuzadPositionAction(botAI); }
     static Action* kelthuzad_detonate_mana(PlayerbotAI* botAI) { return new KelthuzadDetonateManaAction(botAI); }
+    static Action* kelthuzad_40_shackle(PlayerbotAI* botAI) { return new Kelthuzad40ShackleAction(botAI); }
     static Action* anubrekhan_choose_target(PlayerbotAI* botAI) { return new AnubrekhanChooseTargetAction(botAI); }
     static Action* anubrekhan_position(PlayerbotAI* botAI) { return new AnubrekhanPositionAction(botAI); }
     static Action* faerlina_40_choose_target(PlayerbotAI* botAI) { return new Faerlina40ChooseTargetAction(botAI); }

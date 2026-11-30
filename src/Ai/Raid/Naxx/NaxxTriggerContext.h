@@ -65,6 +65,7 @@ public:
 
         creators["kel'thuzad"] = &RaidNaxxTriggerContext::kelthuzad;
         creators["kel'thuzad detonate mana"] = &RaidNaxxTriggerContext::kelthuzad_detonate_mana;
+        creators["kel'thuzad 40 shackle"] = &RaidNaxxTriggerContext::kelthuzad_40_shackle;
 
         creators["anub'rekhan"] = &RaidNaxxTriggerContext::anubrekhan;
         creators["faerlina"] = &RaidNaxxTriggerContext::faerlina;
@@ -206,6 +207,7 @@ private:
     }
     static Trigger* kelthuzad(PlayerbotAI* botAI) { return new KelthuzadTrigger(botAI); }
     static Trigger* kelthuzad_detonate_mana(PlayerbotAI* botAI) { return new KelthuzadDetonateManaTrigger(botAI); }
+    static Trigger* kelthuzad_40_shackle(PlayerbotAI* botAI) { return new Kelthuzad40ShackleTrigger(botAI); }
     static Trigger* anubrekhan(PlayerbotAI* botAI) { return new AnubrekhanTrigger(botAI); }
     static Trigger* faerlina(PlayerbotAI* botAI) { return new FaerlinaTrigger(botAI); }
     static Trigger* faerlina_40(PlayerbotAI* botAI) { return new Faerlina40Trigger(botAI); }
