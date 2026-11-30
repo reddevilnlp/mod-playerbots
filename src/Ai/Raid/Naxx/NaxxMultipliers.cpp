@@ -278,7 +278,7 @@ float SapphironGenericMultiplier::GetValue(Action* action)
 
 float InstructorRazuviousGenericMultiplier::GetValue(Action* action)
 {
-    if (!helper.UpdateBossAI())
+    if (IsNaxx40(bot) || !helper.UpdateBossAI())
         return 1.0f;
 
     context->GetValue<bool>("neglect threat")->Set(true);
@@ -290,6 +290,54 @@ float InstructorRazuviousGenericMultiplier::GetValue(Action* action)
         return 0.0f;
     }
     return 1.0f;
+}
+
+float Razuvious40Multiplier::GetValue(Action* action)
+{
+    if (!Razuvious40::IsActive(bot))
+        return 1.0f;
+
+    // "razuvious 40 choose target" picks the targets.
+    if (dynamic_cast<DpsAssistAction*>(action) || dynamic_cast<TankAssistAction*>(action))
+        return 0.0f;
+
+    // Moving or casting anything else ends the Mind Control channel.
+    if (bot->getClass() == CLASS_PRIEST && Razuvious40::IsMindControlled(bot->GetCharm()) && _roster.IsPriest(bot))
+        return dynamic_cast<Razuvious40MindControlAction*>(action) ? 1.0f : 0.0f;
+
+    if (PlayerbotAI::IsHeal(bot) && dynamic_cast<CombatFormationMoveAction*>(action))
+        return 0.0f;
+
+    // Area damage pulls the spare Understudies off their tanks.
+    if (!PlayerbotAI::IsTank(bot) && IsAreaDamageAction(action))
+        return 0.0f;
+
+    auto* spellAction = dynamic_cast<CastSpellAction*>(action);
+    if (!spellAction && !dynamic_cast<AttackAction*>(action))
+        return 1.0f;
+
+    Unit* razuvious = AI_VALUE2(Unit*, "find target", "instructor razuvious");
+    if (!razuvious)
+        return 1.0f;
+
+    if (spellAction)
+    {
+        std::string const& spell = spellAction->getSpell();
+        // An area taunt pulls him off the Understudy that holds him.
+        if (spell == "challenging shout" || spell == "challenging roar")
+            return 0.0f;
+        if ((IsTauntSpell(spell) || spell == "death grip") && action->GetTarget() == razuvious)
+        {
+            bool const backstop = PlayerbotAI::IsMainTank(bot) && !Razuvious40::IsHeld(razuvious) &&
+                                  !_roster.AnyCanTaunt(bot, razuvious);
+            return backstop ? 1.0f : 0.0f;
+        }
+    }
+
+    if (PlayerbotAI::IsTank(bot) || action->GetTarget() != razuvious)
+        return 1.0f;
+
+    return Razuvious40::IsHeld(razuvious) ? 1.0f : 0.0f;
 }
 
 float KelthuzadGenericMultiplier::GetValue(Action* action)

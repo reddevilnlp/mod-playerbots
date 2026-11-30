@@ -152,6 +152,27 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         { NextAction("razuvious target", ACTION_RAID + 1) }
     ));
 
+    triggers.push_back(new TriggerNode("razuvious 40 mind control",
+        { NextAction("razuvious 40 mind control", ACTION_RAID + 3) }
+    ));
+
+    triggers.push_back(new TriggerNode("razuvious 40",
+        { NextAction("razuvious 40 choose target", ACTION_RAID + 1) }
+    ));
+
+    triggers.push_back(new TriggerNode("razuvious 40 unheld",
+        { NextAction("razuvious 40 hold attack", ACTION_RAID + 3) }
+    ));
+
+    triggers.push_back(new TriggerNode("razuvious 40 main tank backstop",
+        { NextAction("taunt spell", ACTION_RAID + 2) }
+    ));
+
+    // Above medium heals and below critical heals, so a dying player is still healed first.
+    triggers.push_back(new TriggerNode("razuvious 40 mana burn",
+        { NextAction("razuvious 40 avoid mana burn", ACTION_MEDIUM_HEAL + 1) }
+    ));
+
     // four horsemen
     triggers.push_back(new TriggerNode("four horsemen attractors",
         { NextAction("four horsemen attract alternatively", ACTION_RAID + 1) }
@@ -293,6 +314,7 @@ void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
     multipliers.push_back(new ThaddiusGenericMultiplier(botAI));
     multipliers.push_back(new SapphironGenericMultiplier(botAI));
     multipliers.push_back(new InstructorRazuviousGenericMultiplier(botAI));
+    multipliers.push_back(new Razuvious40Multiplier(botAI));
     multipliers.push_back(new KelthuzadGenericMultiplier(botAI));
     multipliers.push_back(new AnubrekhanGenericMultiplier(botAI));
     multipliers.push_back(new Faerlina40Multiplier(botAI));

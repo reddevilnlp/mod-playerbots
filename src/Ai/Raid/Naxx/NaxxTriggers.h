@@ -112,6 +112,59 @@ private:
     RazuviousBossHelper helper;
 };
 
+class Razuvious40MindControlTrigger : public Trigger
+{
+public:
+    Razuvious40MindControlTrigger(PlayerbotAI* botAI) : Trigger(botAI, "razuvious 40 mind control") {}
+    bool IsActive() override;
+
+private:
+    Razuvious40::MindControlRoster _roster;
+};
+
+// Tanks and DPS outside the Mind Control roster.
+class Razuvious40Trigger : public Trigger
+{
+public:
+    Razuvious40Trigger(PlayerbotAI* botAI) : Trigger(botAI, "razuvious 40") {}
+    bool IsActive() override;
+
+private:
+    Razuvious40::MindControlRoster _roster;
+};
+
+// Razuvious is loose and the bot is hitting him, which only keeps him on a healer or DPS.
+class Razuvious40UnheldTrigger : public Trigger
+{
+public:
+    Razuvious40UnheldTrigger(PlayerbotAI* botAI) : Trigger(botAI, "razuvious 40 unheld") {}
+    bool IsActive() override;
+
+private:
+    Razuvious40::MindControlRoster _roster;
+};
+
+// No controlled Understudy can taunt him back, so the main tank takes him rather than a healer or DPS.
+class Razuvious40MainTankBackstopTrigger : public Trigger
+{
+public:
+    Razuvious40MainTankBackstopTrigger(PlayerbotAI* botAI) : Trigger(botAI, "razuvious 40 main tank backstop") {}
+    bool IsActive() override;
+
+private:
+    Razuvious40::MindControlRoster _roster;
+};
+
+class Razuvious40ManaBurnTrigger : public Trigger
+{
+public:
+    Razuvious40ManaBurnTrigger(PlayerbotAI* botAI) : Trigger(botAI, "razuvious 40 mana burn") {}
+    bool IsActive() override;
+
+private:
+    Razuvious40::MindControlRoster _roster;
+};
+
 class KelthuzadTrigger : public Trigger
 {
 public:

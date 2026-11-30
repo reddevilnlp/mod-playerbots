@@ -9,9 +9,11 @@
 
 #include "AiObject.h"
 #include "EventMap.h"
+#include "Group.h"
 #include "Log.h"
 #include "NamedObjectContext.h"
 #include "NaxxSpellIds.h"
+#include "ObjectAccessor.h"
 #include "ObjectGuid.h"
 #include "Player.h"
 #include "PlayerbotAI.h"
@@ -20,6 +22,7 @@
 #include "SharedDefines.h"
 #include "Spell.h"
 #include "Timer.h"
+#include <algorithm>
 #include <array>
 #include <string>
 #include <vector>
@@ -187,6 +190,138 @@ inline bool IsNearHold(WorldObject const* object, float radius)
     return object && object->GetDistance2d(HoldX, HoldY) <= radius;
 }
 }  // namespace Heigan40
+
+// Razuvious hits far too hard for a player tank. Two priests each Mind Control one Understudy, and the two take turns
+// with Taunt and Bone Barrier, so he always fights a controlled Understudy. Assist tanks hold the spare Understudies
+// until he dies: they replace an Understudy that dies, and killing them early only adds elites in the raid.
+namespace Razuvious40
+{
+static constexpr uint32 Encounter = 10;  // BOSS_RAZUVIOUS
+static constexpr uint32 NpcUnderstudy = 16803;
+static constexpr uint32 NpcUnderstudy25 = 29941;
+static constexpr uint32 NpcUnderstudy40 = 351084;  // "Deathknight Understudy" in mod-individual-progression
+static constexpr uint32 SpellMindControl = 605;
+static constexpr uint32 SpellTaunt = 29060;
+static constexpr uint32 SpellBoneBarrier = 29061;
+static constexpr uint32 TauntCooldownMs = 20000;
+static constexpr uint32 TauntDurationMs = 20000;
+static constexpr uint32 BoneBarrierCooldownMs = 30000;
+static constexpr uint8 PriestCount = 2;
+static constexpr float MindControlRange = 18.0f;  // the spell reaches 20 yd
+static constexpr float ManaBurnRadius = 30.0f;    // 26046, every 25 s, 4050-4950 mana
+
+inline bool IsActive(Player* bot)
+{
+    if (!IsNaxx40(bot) || !bot->IsAlive())
+        return false;
+    InstanceScript* instance = bot->GetInstanceScript();
+    return instance && instance->GetBossState(Encounter) == IN_PROGRESS;
+}
+
+inline bool IsUnderstudy(Unit const* unit)
+{
+    if (!unit || !unit->IsAlive())
+        return false;
+    uint32 const entry = unit->GetEntry();
+    return entry == NpcUnderstudy || entry == NpcUnderstudy25 || entry == NpcUnderstudy40;
+}
+
+inline bool IsMindControlled(Unit const* unit) { return IsUnderstudy(unit) && unit->GetCharmerGUID().IsPlayer(); }
+
+// A controlled Understudy or a tank has him, so he is not killing a healer or a DPS.
+inline bool IsHeld(Unit* razuvious)
+{
+    Unit* victim = razuvious ? razuvious->GetVictim() : nullptr;
+    if (!victim)
+        return false;
+    if (IsUnderstudy(victim))
+        return IsMindControlled(victim);
+    Player* player = victim->ToPlayer();
+    return player && PlayerbotAI::IsTank(player);
+}
+
+// The burn reaches past 30 yd by both bounding radii; 2 yd more for his movement.
+inline float ManaBurnSafeDistance(Unit* razuvious) { return ManaBurnRadius + razuvious->GetCombatReach() + 2.0f; }
+
+inline bool CanTauntNow(Unit* understudy, Unit* razuvious)
+{
+    return IsMindControlled(understudy) && !understudy->HasSpellCooldown(SpellTaunt) &&
+           understudy->IsWithinMeleeRange(razuvious);
+}
+
+// The bot priests that control the Understudies: non-healers first, then the last healers in group order.
+class MindControlRoster
+{
+public:
+    std::vector<ObjectGuid> const& Get(Player* bot)
+    {
+        uint32 const now = getMSTime();
+        if (_refreshedMs && getMSTimeDiff(_refreshedMs, now) < RefreshMs)
+            return _priests;
+        _refreshedMs = now;
+        _priests.clear();
+
+        Group* group = bot->GetGroup();
+        if (!group)
+            return _priests;
+
+        std::vector<ObjectGuid> healers;
+        for (GroupReference* ref = group->GetFirstMember(); ref; ref = ref->next())
+        {
+            Player* member = ref->GetSource();
+            if (!member || member->getClass() != CLASS_PRIEST || !member->IsAlive() || !member->IsInMap(bot) ||
+                !GET_PLAYERBOT_AI(member) || !member->HasSpell(SpellMindControl))
+                continue;
+
+            if (PlayerbotAI::IsHeal(member))
+                healers.push_back(member->GetGUID());
+            else if (_priests.size() < PriestCount)
+                _priests.push_back(member->GetGUID());
+        }
+        for (auto healer = healers.rbegin(); healer != healers.rend() && _priests.size() < PriestCount; ++healer)
+            _priests.push_back(*healer);
+        return _priests;
+    }
+
+    bool IsPriest(Player* bot)
+    {
+        if (bot->getClass() != CLASS_PRIEST)
+            return false;
+        std::vector<ObjectGuid> const& priests = Get(bot);
+        return std::find(priests.begin(), priests.end(), bot->GetGUID()) != priests.end();
+    }
+
+    // The Understudies the roster priests control right now.
+    std::vector<Unit*> Controlled(Player* bot)
+    {
+        std::vector<Unit*> understudies;
+        for (ObjectGuid const guid : Get(bot))
+        {
+            Player* priest = ObjectAccessor::GetPlayer(*bot, guid);
+            Unit* charm = priest ? priest->GetCharm() : nullptr;
+            if (IsMindControlled(charm))
+                understudies.push_back(charm);
+        }
+        return understudies;
+    }
+
+    bool AnyCanTaunt(Player* bot, Unit* razuvious)
+    {
+        for (Unit* understudy : Controlled(bot))
+        {
+            if (CanTauntNow(understudy, razuvious))
+                return true;
+        }
+        return false;
+    }
+
+private:
+    static constexpr uint32 RefreshMs = 1000;
+
+    uint32 _refreshedMs = 0;
+    std::vector<ObjectGuid> _priests;
+};
+}  // namespace Razuvious40
 
 template <class BossAiType>
 class GenericBossHelper : public AiObject

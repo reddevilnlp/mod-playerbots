@@ -83,6 +83,16 @@ private:
     RazuviousBossHelper helper;
 };
 
+class Razuvious40Multiplier : public Multiplier
+{
+public:
+    Razuvious40Multiplier(PlayerbotAI* botAI) : Multiplier(botAI, "razuvious 40") {}
+    float GetValue(Action* action) override;
+
+private:
+    Razuvious40::MindControlRoster _roster;
+};
+
 class KelthuzadGenericMultiplier : public Multiplier
 {
 public:

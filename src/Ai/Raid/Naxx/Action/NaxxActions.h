@@ -167,6 +167,45 @@ private:
     RazuviousBossHelper helper;
 };
 
+// A roster priest keeps its own Understudy under Mind Control and fights Razuvious with it.
+class Razuvious40MindControlAction : public MovementAction
+{
+public:
+    Razuvious40MindControlAction(PlayerbotAI* botAI) : MovementAction(botAI, "razuvious 40 mind control") {}
+    bool Execute(Event event) override;
+
+private:
+    bool ControlUnderstudy(Unit* understudy, Unit* razuvious);
+    Unit* FindFreeUnderstudy();
+
+    Razuvious40::MindControlRoster _roster;
+    ObjectGuid _lastUnderstudy;  // freed by a refresh, so it is controlled again first
+};
+
+// The main tank stays on Razuvious as the backstop, assist tanks hold one spare Understudy each, DPS hit
+// Razuvious only while he is held.
+class Razuvious40ChooseTargetAction : public AttackAction
+{
+public:
+    Razuvious40ChooseTargetAction(PlayerbotAI* botAI) : AttackAction(botAI, "razuvious 40 choose target") {}
+    bool Execute(Event event) override;
+};
+
+class Razuvious40HoldAttackAction : public Action
+{
+public:
+    Razuvious40HoldAttackAction(PlayerbotAI* botAI) : Action(botAI, "razuvious 40 hold attack") {}
+    bool Execute(Event event) override;
+};
+
+// Healers stand outside Mana Burn, on the side that keeps the most tanks in heal range.
+class Razuvious40AvoidManaBurnAction : public MovementAction
+{
+public:
+    Razuvious40AvoidManaBurnAction(PlayerbotAI* botAI) : MovementAction(botAI, "razuvious 40 avoid mana burn") {}
+    bool Execute(Event event) override;
+};
+
 class FourHorsemenAttractAlternativelyAction : public AttackAction
 {
 public:

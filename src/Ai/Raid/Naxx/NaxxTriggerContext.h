@@ -32,6 +32,11 @@ public:
 
         creators["razuvious tank"] = &RaidNaxxTriggerContext::razuvious_tank;
         creators["razuvious nontank"] = &RaidNaxxTriggerContext::razuvious_nontank;
+        creators["razuvious 40 mind control"] = &RaidNaxxTriggerContext::razuvious_40_mind_control;
+        creators["razuvious 40"] = &RaidNaxxTriggerContext::razuvious_40;
+        creators["razuvious 40 unheld"] = &RaidNaxxTriggerContext::razuvious_40_unheld;
+        creators["razuvious 40 main tank backstop"] = &RaidNaxxTriggerContext::razuvious_40_main_tank_backstop;
+        creators["razuvious 40 mana burn"] = &RaidNaxxTriggerContext::razuvious_40_mana_burn;
 
         creators["four horsemen attractors"] = &RaidNaxxTriggerContext::four_horsemen_attractors;
         creators["four horsemen except attractors"] = &RaidNaxxTriggerContext::four_horsemen_except_attractors;
@@ -99,6 +104,14 @@ private:
     static Trigger* thaddius_phase_thaddius(PlayerbotAI* botAI) { return new ThaddiusPhaseThaddiusTrigger(botAI); }
     static Trigger* razuvious_tank(PlayerbotAI* botAI) { return new RazuviousTankTrigger(botAI); }
     static Trigger* razuvious_nontank(PlayerbotAI* botAI) { return new RazuviousNontankTrigger(botAI); }
+    static Trigger* razuvious_40_mind_control(PlayerbotAI* botAI) { return new Razuvious40MindControlTrigger(botAI); }
+    static Trigger* razuvious_40(PlayerbotAI* botAI) { return new Razuvious40Trigger(botAI); }
+    static Trigger* razuvious_40_unheld(PlayerbotAI* botAI) { return new Razuvious40UnheldTrigger(botAI); }
+    static Trigger* razuvious_40_main_tank_backstop(PlayerbotAI* botAI)
+    {
+        return new Razuvious40MainTankBackstopTrigger(botAI);
+    }
+    static Trigger* razuvious_40_mana_burn(PlayerbotAI* botAI) { return new Razuvious40ManaBurnTrigger(botAI); }
 
     static Trigger* four_horsemen_attractors(PlayerbotAI* botAI) { return new FourHorsemenAttractorsTrigger(botAI); }
     static Trigger* four_horsemen_except_attractors(PlayerbotAI* botAI) { return new FourHorsemenExceptAttractorsTrigger(botAI); }

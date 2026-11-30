@@ -95,6 +95,9 @@ bool HeiganRangedTrigger::IsActive()
 
 bool RazuviousTankTrigger::IsActive()
 {
+    if (IsNaxx40(bot))
+        return false;
+
     Difficulty diff = bot->GetRaidDifficulty();
     if (diff == RAID_DIFFICULTY_10MAN_NORMAL)
         return helper.UpdateBossAI() && PlayerbotAI::IsTank(bot);
@@ -104,11 +107,62 @@ bool RazuviousTankTrigger::IsActive()
 
 bool RazuviousNontankTrigger::IsActive()
 {
+    if (IsNaxx40(bot))
+        return false;
+
     Difficulty diff = bot->GetRaidDifficulty();
     if (diff == RAID_DIFFICULTY_10MAN_NORMAL)
         return helper.UpdateBossAI() && !(PlayerbotAI::IsTank(bot));
 
     return helper.UpdateBossAI() && !(bot->getClass() == CLASS_PRIEST);
+}
+
+bool Razuvious40MindControlTrigger::IsActive()
+{
+    return bot->getClass() == CLASS_PRIEST && Razuvious40::IsActive(bot) && _roster.IsPriest(bot);
+}
+
+bool Razuvious40Trigger::IsActive()
+{
+    return !PlayerbotAI::IsHeal(bot) && Razuvious40::IsActive(bot) && !_roster.IsPriest(bot);
+}
+
+bool Razuvious40UnheldTrigger::IsActive()
+{
+    if (PlayerbotAI::IsTank(bot) || !Razuvious40::IsActive(bot))
+        return false;
+
+    Unit* razuvious = AI_VALUE2(Unit*, "find target", "instructor razuvious");
+    if (!razuvious || Razuvious40::IsHeld(razuvious) || _roster.IsPriest(bot))
+        return false;
+
+    if (bot->GetVictim() == razuvious)
+        return true;
+
+    Spell const* spell = bot->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    if (!spell)
+        spell = bot->GetCurrentSpell(CURRENT_CHANNELED_SPELL);
+    return spell && spell->m_targets.GetUnitTarget() == razuvious;
+}
+
+bool Razuvious40MainTankBackstopTrigger::IsActive()
+{
+    if (!PlayerbotAI::IsMainTank(bot) || !Razuvious40::IsActive(bot))
+        return false;
+
+    Unit* razuvious = AI_VALUE2(Unit*, "find target", "instructor razuvious");
+    return razuvious && razuvious->GetVictim() != bot && !Razuvious40::IsHeld(razuvious) &&
+           AI_VALUE(Unit*, "current target") == razuvious && !_roster.AnyCanTaunt(bot, razuvious);
+}
+
+bool Razuvious40ManaBurnTrigger::IsActive()
+{
+    if (!PlayerbotAI::IsHeal(bot) || !Razuvious40::IsActive(bot))
+        return false;
+
+    Unit* razuvious = AI_VALUE2(Unit*, "find target", "instructor razuvious");
+    return razuvious && bot->GetExactDist2d(razuvious) < Razuvious40::ManaBurnSafeDistance(razuvious) - 1.0f &&
+           !_roster.IsPriest(bot);
 }
 
 bool FourHorsemenAttractorsTrigger::IsActive()

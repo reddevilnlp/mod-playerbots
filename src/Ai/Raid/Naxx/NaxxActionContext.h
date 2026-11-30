@@ -35,6 +35,10 @@ public:
 
         creators["razuvious use obedience crystal"] = &RaidNaxxActionContext::razuvious_use_obedience_crystal;
         creators["razuvious target"] = &RaidNaxxActionContext::razuvious_target;
+        creators["razuvious 40 mind control"] = &RaidNaxxActionContext::razuvious_40_mind_control;
+        creators["razuvious 40 choose target"] = &RaidNaxxActionContext::razuvious_40_choose_target;
+        creators["razuvious 40 hold attack"] = &RaidNaxxActionContext::razuvious_40_hold_attack;
+        creators["razuvious 40 avoid mana burn"] = &RaidNaxxActionContext::razuvious_40_avoid_mana_burn;
 
         creators["four horsemen attract alternatively"] = &RaidNaxxActionContext::four_horsemen_attract_alternatively;
         creators["four horsemen attack in order"] = &RaidNaxxActionContext::four_horsemen_attack_in_order;
@@ -104,6 +108,13 @@ private:
     static Action* razuvious_use_obedience_crystal(PlayerbotAI* botAI)
     {
         return new RazuviousUseObedienceCrystalAction(botAI);
+    }
+    static Action* razuvious_40_mind_control(PlayerbotAI* botAI) { return new Razuvious40MindControlAction(botAI); }
+    static Action* razuvious_40_choose_target(PlayerbotAI* botAI) { return new Razuvious40ChooseTargetAction(botAI); }
+    static Action* razuvious_40_hold_attack(PlayerbotAI* botAI) { return new Razuvious40HoldAttackAction(botAI); }
+    static Action* razuvious_40_avoid_mana_burn(PlayerbotAI* botAI)
+    {
+        return new Razuvious40AvoidManaBurnAction(botAI);
     }
     static Action* four_horsemen_attract_alternatively(PlayerbotAI* botAI) { return new FourHorsemenAttractAlternativelyAction(botAI); }
     static Action* four_horsemen_attack_in_order(PlayerbotAI* botAI) { return new FourHorsemenAttackInOrderAction(botAI); }
