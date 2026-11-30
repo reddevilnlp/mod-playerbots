@@ -110,6 +110,23 @@ float GrobbulusMultiplier::GetValue(Action* action)
     if (dynamic_cast<CombatFormationMoveAction*>(action))
         return 0.0f;
 
+    if (!IsNaxx40(bot))
+        return 1.0f;
+
+    // The ranged gather at the center unless Slime Spray would reach them there.
+    if (dynamic_cast<GrobbulusMoveCenterAction*>(action))
+    {
+        Position const center(Grobbulus40::CenterX, Grobbulus40::CenterY, bot->GetPositionZ());
+        return Grobbulus40::InSprayPath(boss, center) ? 0.0f : 1.0f;
+    }
+
+    // A dispelled Mutating Injection explodes at once, wherever its target stands.
+    if (dynamic_cast<CurePartyMemberAction*>(action) || dynamic_cast<CastCureSpellAction*>(action))
+    {
+        Unit* target = action->GetTarget();
+        return target && target->HasAura(Grobbulus40::SpellMutatingInjection) ? 0.0f : 1.0f;
+    }
+
     return 1.0f;
 }
 

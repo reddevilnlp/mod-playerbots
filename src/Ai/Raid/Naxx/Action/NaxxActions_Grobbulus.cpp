@@ -6,6 +6,7 @@
 
 #include "NaxxActions.h"
 #include "Playerbots.h"
+#include <algorithm>
 
 bool GrobbulusGoBehindAction::Execute(Event /*event*/)
 {
@@ -13,13 +14,14 @@ bool GrobbulusGoBehindAction::Execute(Event /*event*/)
     if (!boss)
         return false;
 
-    // Position* pos = boss->GetPosition();
+    // Naxx 40 sends injected melee here too, past the 20 yd explosion from both the melee and the ranged.
+    float const behind = IsNaxx40(bot) ? std::max(distance, Grobbulus40::InjectionSafeDistance) : distance;
     float orientation = boss->GetOrientation() + M_PI + delta_angle;
     float x = boss->GetPositionX();
     float y = boss->GetPositionY();
     float z = boss->GetPositionZ();
-    float rx = x + cos(orientation) * distance;
-    float ry = y + sin(orientation) * distance;
+    float rx = x + cos(orientation) * behind;
+    float ry = y + sin(orientation) * behind;
     return MoveTo(bot->GetMapId(), rx, ry, z, false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
 }
 

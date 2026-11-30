@@ -26,6 +26,14 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         { NextAction("rotate grobbulus", ACTION_RAID + 1) }
     ));
 
+    triggers.push_back(new TriggerNode("grobbulus 40 slime spray melee",
+        { NextAction("grobbulus 40 flank", ACTION_RAID + 2) }
+    ));
+
+    triggers.push_back(new TriggerNode("grobbulus 40 slime spray ranged",
+        { NextAction("grobbulus go behind the boss", ACTION_RAID + 2) }
+    ));
+
     // Heigan the Unclean
     triggers.push_back(new TriggerNode("heigan melee",
         { NextAction("heigan dance melee", ACTION_RAID + 1) }

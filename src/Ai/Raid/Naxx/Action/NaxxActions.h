@@ -48,7 +48,8 @@ public:
 class GrobbulusMoveCenterAction : public MoveInsideAction
 {
 public:
-    GrobbulusMoveCenterAction(PlayerbotAI* botAI) : MoveInsideAction(botAI, 3281.23f, -3310.38f, 5.0f) {}
+    GrobbulusMoveCenterAction(PlayerbotAI* botAI)
+        : MoveInsideAction(botAI, Grobbulus40::CenterX, Grobbulus40::CenterY, 5.0f) {}
 };
 
 class GrobbulusMoveAwayAction : public MovementAction
@@ -62,6 +63,17 @@ public:
 
 private:
     float distance;
+};
+
+// Melee out of Slime Spray: the flank of Grobbulus himself, whatever the bot is hitting.
+class Grobbulus40FlankAction : public RearFlankAction
+{
+public:
+    Grobbulus40FlankAction(PlayerbotAI* botAI)
+        : RearFlankAction(botAI, 0.0f, ANGLE_90_DEG, ANGLE_120_DEG, "grobbulus 40 flank")
+    {
+    }
+    Unit* GetTarget() override { return AI_VALUE2(Unit*, "find target", "grobbulus"); }
 };
 
 // One action for both roles: melee (and tanks) dance every phase, ranged/healers wait on the platform during the

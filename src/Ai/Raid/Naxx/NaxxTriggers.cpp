@@ -18,7 +18,8 @@ bool MutatingInjectionMeleeTrigger::IsActive()
     if (!boss)
         return false;
 
-    return MutatingInjectionTrigger::IsActive() && !PlayerbotAI::IsRanged(bot);
+    // Naxx 40 sends every injected player behind him (the ranged trigger), out of the 20 yd explosion.
+    return MutatingInjectionTrigger::IsActive() && !PlayerbotAI::IsRanged(bot) && !IsNaxx40(bot);
 }
 
 bool MutatingInjectionRangedTrigger::IsActive()
@@ -27,7 +28,7 @@ bool MutatingInjectionRangedTrigger::IsActive()
     if (!boss)
         return false;
 
-    return MutatingInjectionTrigger::IsActive() && PlayerbotAI::IsRanged(bot);
+    return MutatingInjectionTrigger::IsActive() && (PlayerbotAI::IsRanged(bot) || IsNaxx40(bot));
 }
 
 bool AuraRemovedTrigger::IsActive()
@@ -53,11 +54,14 @@ bool MutatingInjectionRemovedTrigger::IsActive()
 bool GrobbulusCloudTrigger::IsActive()
 {
     Unit* boss = AI_VALUE2(Unit*, "find target", "grobbulus");
-    if (!boss)
+    if (!boss || !PlayerbotAI::IsMainTank(bot))
+    {
+        _cloudDueMs = 0;
         return false;
+    }
 
-    if (!PlayerbotAI::IsMainTank(bot))
-        return false;
+    if (IsNaxx40(bot))
+        return Naxx40CloudDropped(boss) && AI_VALUE2(bool, "has aggro", "boss target");
 
     // bot->Yell("has aggro on " + boss->GetName() + " : " + to_string(AI_VALUE2(bool, "has aggro", "boss target")),
     // LANG_UNIVERSAL);
@@ -81,6 +85,58 @@ bool GrobbulusCloudTrigger::IsActive()
 
     last_cloud_ms = now;
     return true;
+}
+
+// The clouds come on a fixed timer from the pull; each one seen at his feet re-anchors it.
+bool GrobbulusCloudTrigger::Naxx40CloudDropped(Unit* boss)
+{
+    if (!boss->IsInCombat())
+    {
+        _cloudDueMs = 0;
+        return false;
+    }
+
+    uint32 const now = getMSTime();
+    if (!_cloudDueMs)
+    {
+        _cloudDueMs = now + Grobbulus40::FirstCloudMs;
+        return false;
+    }
+
+    int32 const lateness = static_cast<int32>(now - _cloudDueMs);
+    if (lateness < -Grobbulus40::CloudWatchLeadMs)
+        return false;
+
+    Creature* cloud = boss->FindNearestCreature(Grobbulus40::NpcCloud40, Grobbulus40::CloudSearchRadius);
+    if (!cloud)
+        cloud = boss->FindNearestCreature(Grobbulus40::NpcCloud, Grobbulus40::CloudSearchRadius);
+
+    bool const seen = cloud && cloud->GetGUID() != _lastCloud;
+    if (!seen && lateness < Grobbulus40::CloudLateMs)
+        return false;
+
+    if (seen)
+        _lastCloud = cloud->GetGUID();
+    _cloudDueMs = (seen ? now : _cloudDueMs) + Grobbulus40::CloudIntervalMs;
+    return true;
+}
+
+bool Grobbulus40SlimeSprayMeleeTrigger::IsActive()
+{
+    if (PlayerbotAI::IsTank(bot) || PlayerbotAI::IsRanged(bot) || !Grobbulus40::IsActive(bot))
+        return false;
+
+    Unit* boss = AI_VALUE2(Unit*, "find target", "grobbulus");
+    return boss && boss->GetVictim() != bot && Grobbulus40::InSprayPath(boss, *bot);
+}
+
+bool Grobbulus40SlimeSprayRangedTrigger::IsActive()
+{
+    if (PlayerbotAI::IsTank(bot) || !PlayerbotAI::IsRanged(bot) || !Grobbulus40::IsActive(bot))
+        return false;
+
+    Unit* boss = AI_VALUE2(Unit*, "find target", "grobbulus");
+    return boss && boss->GetVictim() != bot && Grobbulus40::InSprayPath(boss, *bot);
 }
 
 bool HeiganMeleeTrigger::IsActive()

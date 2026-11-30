@@ -22,6 +22,7 @@ public:
         creators["rotate grobbulus"] = &RaidNaxxActionContext::rotate_grobbulus;
         creators["grobbulus move center"] = &RaidNaxxActionContext::grobbulus_move_center;
         creators["grobbulus move away"] = &RaidNaxxActionContext::grobbulus_move_away;
+        creators["grobbulus 40 flank"] = &RaidNaxxActionContext::grobbulus_40_flank;
 
         creators["heigan dance melee"] = &RaidNaxxActionContext::heigan_dance_melee;
         creators["heigan dance ranged"] = &RaidNaxxActionContext::heigan_dance_ranged;
@@ -96,6 +97,7 @@ private:
     static Action* rotate_grobbulus(PlayerbotAI* botAI) { return new GrobbulusRotateAction(botAI); }
     static Action* grobbulus_move_center(PlayerbotAI* botAI) { return new GrobbulusMoveCenterAction(botAI); }
     static Action* grobbulus_move_away(PlayerbotAI* botAI) { return new GrobbulusMoveAwayAction(botAI); }
+    static Action* grobbulus_40_flank(PlayerbotAI* botAI) { return new Grobbulus40FlankAction(botAI); }
     static Action* heigan_dance_melee(PlayerbotAI* botAI) { return new HeiganDanceAction(botAI, false); }
     static Action* heigan_dance_ranged(PlayerbotAI* botAI) { return new HeiganDanceAction(botAI, true); }
     static Action* heigan_40_tunnel_hold(PlayerbotAI* botAI) { return new Heigan40TunnelHoldAction(botAI); }

@@ -21,6 +21,8 @@ public:
         creators["mutating injection ranged"] = &RaidNaxxTriggerContext::mutating_injection_ranged;
         creators["mutating injection removed"] = &RaidNaxxTriggerContext::mutating_injection_removed;
         creators["grobbulus cloud"] = &RaidNaxxTriggerContext::grobbulus_cloud;
+        creators["grobbulus 40 slime spray melee"] = &RaidNaxxTriggerContext::grobbulus_40_slime_spray_melee;
+        creators["grobbulus 40 slime spray ranged"] = &RaidNaxxTriggerContext::grobbulus_40_slime_spray_ranged;
         creators["heigan melee"] = &RaidNaxxTriggerContext::heigan_melee;
         creators["heigan ranged"] = &RaidNaxxTriggerContext::heigan_ranged;
         creators["heigan 40 tunnel"] = &RaidNaxxTriggerContext::heigan_40_tunnel;
@@ -93,6 +95,14 @@ private:
     static Trigger* mutating_injection_ranged(PlayerbotAI* botAI) { return new MutatingInjectionRangedTrigger(botAI); }
     static Trigger* mutating_injection_removed(PlayerbotAI* botAI) { return new MutatingInjectionRemovedTrigger(botAI); }
     static Trigger* grobbulus_cloud(PlayerbotAI* botAI) { return new GrobbulusCloudTrigger(botAI); }
+    static Trigger* grobbulus_40_slime_spray_melee(PlayerbotAI* botAI)
+    {
+        return new Grobbulus40SlimeSprayMeleeTrigger(botAI);
+    }
+    static Trigger* grobbulus_40_slime_spray_ranged(PlayerbotAI* botAI)
+    {
+        return new Grobbulus40SlimeSprayRangedTrigger(botAI);
+    }
     static Trigger* heigan_melee(PlayerbotAI* botAI) { return new HeiganMeleeTrigger(botAI); }
     static Trigger* heigan_ranged(PlayerbotAI* botAI) { return new HeiganRangedTrigger(botAI); }
     static Trigger* heigan_40_tunnel(PlayerbotAI* botAI) { return new Heigan40TunnelTrigger(botAI); }

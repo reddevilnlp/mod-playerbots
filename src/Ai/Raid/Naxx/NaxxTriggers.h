@@ -61,8 +61,26 @@ public:
     bool IsActive() override;
 
 private:
+    bool Naxx40CloudDropped(Unit* boss);
+
     uint32 last_cloud_ms;
+    uint32 _cloudDueMs = 0;  // Naxx 40: when the next Poison Cloud is expected, 0 out of combat
+    ObjectGuid _lastCloud;
     static constexpr uint32 CloudRotationDelayMs = 15000;
+};
+
+class Grobbulus40SlimeSprayMeleeTrigger : public Trigger
+{
+public:
+    Grobbulus40SlimeSprayMeleeTrigger(PlayerbotAI* botAI) : Trigger(botAI, "grobbulus 40 slime spray melee") {}
+    bool IsActive() override;
+};
+
+class Grobbulus40SlimeSprayRangedTrigger : public Trigger
+{
+public:
+    Grobbulus40SlimeSprayRangedTrigger(PlayerbotAI* botAI) : Trigger(botAI, "grobbulus 40 slime spray ranged") {}
+    bool IsActive() override;
 };
 
 class HeiganMeleeTrigger : public Trigger

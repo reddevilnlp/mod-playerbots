@@ -268,6 +268,41 @@ private:
 };
 }  // namespace Patchwerk40
 
+// Grobbulus 40 drops a Poison Cloud as a triggered cast 15 s after the pull and every 15 s, so there is no cast bar to
+// wait for. Slime Spray (every 20 s) hits a 24 degree cone towards his victim up to 45 yd and spawns a Fallout Slime
+// on every player it hits. Mutating Injection explodes for 20 yd when it expires or is dispelled.
+namespace Grobbulus40
+{
+static constexpr uint32 Encounter = 1;  // BOSS_GROBBULUS
+static constexpr uint32 NpcCloud = 16363;
+static constexpr uint32 NpcCloud40 = 351089;
+static constexpr uint32 SpellMutatingInjection = 28169;
+static constexpr uint32 FirstCloudMs = 15000;
+static constexpr uint32 CloudIntervalMs = 15000;
+static constexpr int32 CloudWatchLeadMs = 1000;
+static constexpr int32 CloudLateMs = 2500;  // rotate without a seen cloud after this
+static constexpr float CloudSearchRadius = 5.0f;
+static constexpr float CenterX = 3281.23f;  // the room center "grobbulus move center" gathers the ranged at
+static constexpr float CenterY = -3310.38f;
+static constexpr float SprayRange = 45.0f;
+static constexpr float SprayDangerArc = static_cast<float>(M_PI) / 3.0f;  // 60 degrees for the 24 degree cone
+static constexpr float InjectionSafeDistance = 30.0f;                     // the explosion reaches 20 yd
+
+inline bool IsActive(Player* bot)
+{
+    if (!IsNaxx40(bot) || !bot->IsAlive())
+        return false;
+    InstanceScript* instance = bot->GetInstanceScript();
+    return instance && instance->GetBossState(Encounter) == IN_PROGRESS;
+}
+
+inline bool InSprayPath(Unit* grobbulus, Position const& pos)
+{
+    return grobbulus->GetExactDist2d(pos) <= SprayRange + grobbulus->GetCombatReach() &&
+           grobbulus->HasInArc(SprayDangerArc, &pos);
+}
+}  // namespace Grobbulus40
+
 // Razuvious hits far too hard for a player tank. Two priests each Mind Control one Understudy, and the two take turns
 // with Taunt and Bone Barrier, so he always fights a controlled Understudy. Assist tanks hold the spare Understudies
 // until he dies: they replace an Understudy that dies, and killing them early only adds elites in the raid.
