@@ -5,13 +5,17 @@
  */
 
 #include "NaxxBossHelper.h"
+#include "CombatManager.h"
+#include "Creature.h"
 #include "GameObject.h"
 #include "Group.h"
 #include "Playerbots.h"
 #include "SpellAuras.h"
+#include "SpellMgr.h"
 #include "Timer.h"
 #include <algorithm>
 #include <cmath>
+#include <limits>
 #include <list>
 #include <mutex>
 #include <unordered_map>
@@ -326,3 +330,90 @@ bool SapphironBossHelper::FindFlankSpot(Position& dest)
                   _unit->GetPositionY() + std::sin(angle) * distance, _unit->GetPositionZ());
     return true;
 }
+
+namespace MilitaryTrash40
+{
+bool IsTrash(Unit const* unit)
+{
+    static constexpr std::array<uint32, 18> Entries = {
+        NPC_DEATHKNIGHT_CAPTAIN, 351049, 351050, 351051, 351052, 351053, 351054, 351055, 351056,
+        351057, 351058, 351060, NPC_UNHOLY_AXE, 351062, 351063, 16157, 16158, 16861};
+    return unit && std::find(Entries.begin(), Entries.end(), unit->GetEntry()) != Entries.end();
+}
+
+bool PetMayAttack(Player* owner, Unit const* target)
+{
+    if (!owner->GetGroup() || !IsTrash(target))
+        return true;
+
+    for (auto const& [guid, reference] : target->GetCombatManager().GetPvECombatRefs())
+    {
+        if (!guid.IsPlayer() || reference->IsSuppressedFor(target))
+            continue;
+        Player const* member = reference->GetOther(target)->ToPlayer();
+        if (member && member->IsAlive() && member->GetGroup() == owner->GetGroup())
+            return true;
+    }
+    return false;
+}
+
+namespace
+{
+float WhirlwindRadius(uint32 entry)
+{
+    auto const readRadius = [](uint32 spellId)
+    {
+        SpellInfo const* info = sSpellMgr->GetSpellInfo(spellId);
+        float const yards = info ? info->Effects[EFFECT_0].CalcRadius() : 0.0f;
+        return yards > 0.0f ? yards : 8.0f;
+    };
+    static float const captainRadius = readRadius(SPELL_CAPTAIN_WHIRLWIND);
+    static float const axeRadius = readRadius(SPELL_AXE_WHIRLWIND_DAMAGE);
+    return entry == NPC_UNHOLY_AXE ? axeRadius : captainRadius;
+}
+}  // namespace
+
+std::vector<WhirlwindSource> WhirlwindSources(PlayerbotAI* botAI, Player* bot)
+{
+    std::vector<WhirlwindSource> sources;
+    if (!IsNaxx40(bot) || !bot->GetGroup() || PlayerbotAI::IsTank(bot))
+        return sources;
+
+    for (ObjectGuid const guid : botAI->GetAiObjectContext()->GetValue<GuidVector>("attackers")->Get())
+    {
+        uint32 const entry = guid.GetEntry();
+        if (entry != NPC_DEATHKNIGHT_CAPTAIN && entry != NPC_UNHOLY_AXE)
+            continue;
+
+        Unit const* enemy = botAI->GetUnit(guid);
+        if (!enemy || !enemy->IsAlive() || !enemy->IsInCombat() || !bot->IsValidAttackTarget(enemy) ||
+            bot->GetExactDist(enemy) > WhirlwindSearch)
+            continue;
+
+        bool const active = entry == NPC_UNHOLY_AXE && enemy->HasAura(SPELL_AXE_WHIRLWIND_AURA);
+        sources.push_back({enemy, WhirlwindRadius(entry), active});
+    }
+    return sources;
+}
+
+bool NeedsRangedSpace(Player* bot) { return PlayerbotAI::IsHeal(bot) || !PlayerbotAI::IsMelee(bot); }
+
+float WhirlwindGap(std::vector<WhirlwindSource> const& sources, bool ranged, float x, float y, float z)
+{
+    float nearest = std::numeric_limits<float>::max();
+    float second = nearest;
+    float active = nearest;
+    for (WhirlwindSource const& source : sources)
+    {
+        if (std::abs(source.unit->GetPositionZ() - z) > FloorBand)
+            continue;
+
+        float const gap = source.unit->GetExactDist2d(x, y) - source.radius;
+        second = std::min(second, std::max(nearest, gap));
+        nearest = std::min(nearest, gap);
+        if (source.active)
+            active = std::min(active, gap);
+    }
+    return ranged ? nearest : std::min(active, second);
+}
+}  // namespace MilitaryTrash40

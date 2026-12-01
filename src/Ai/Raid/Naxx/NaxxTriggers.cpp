@@ -345,11 +345,24 @@ bool Naxx40SpiderAcolyteCastingTrigger::IsActive()
     // "attackers" is the cached list of the pack the raid is fighting; only Acolytes are looked at further.
     for (ObjectGuid const guid : AI_VALUE(GuidVector, "attackers"))
     {
-        if (guid.GetEntry() == SpiderTrash40::NPC_NAXXRAMAS_ACOLYTE &&
-            SpiderTrash40::AcolyteCast(botAI->GetUnit(guid)))
+        if (SpiderTrash40::IsAcolyte(guid.GetEntry()) && SpiderTrash40::AcolyteCast(botAI->GetUnit(guid)))
             return true;
     }
     return false;
+}
+
+bool Naxx40MilitaryWhirlwindTrigger::IsActive()
+{
+    if (!IsNaxx40(bot) || !bot->IsAlive() || !bot->IsInCombat() || !botAI->CanMove())
+        return false;
+
+    InstanceScript* instance = bot->GetInstanceScript();
+    if (!instance || instance->IsEncounterInProgress())
+        return false;
+
+    bool const ranged = MilitaryTrash40::NeedsRangedSpace(bot);
+    return MilitaryTrash40::WhirlwindGap(MilitaryTrash40::WhirlwindSources(botAI, bot), ranged, bot) <
+           MilitaryTrash40::MinimumGap(ranged);
 }
 
 bool Faerlina40Trigger::IsActive()

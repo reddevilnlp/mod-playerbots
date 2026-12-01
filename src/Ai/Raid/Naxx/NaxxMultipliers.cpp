@@ -470,6 +470,34 @@ float Naxx40SpiderTrashMultiplier::GetValue(Action* action)
                                                                                                             : 1.0f;
 }
 
+float Naxx40MilitaryTrashMultiplier::GetValue(Action* action)
+{
+    if (!IsNaxx40(bot))
+        return 1.0f;
+
+    // A pet sent at an unclaimed pack beside the fight pulls it.
+    if (dynamic_cast<PetAttackAction*>(action))
+    {
+        Unit* target = AI_VALUE(Unit*, "current target");
+        return target && !MilitaryTrash40::PetMayAttack(bot, target) ? 0.0f : 1.0f;
+    }
+
+    // No melee approach into a whirl the bot must keep out of, and no follow onto a leader standing in one.
+    bool const follow = dynamic_cast<FollowAction*>(action) != nullptr;
+    if (PlayerbotAI::IsTank(bot) || (!follow && !dynamic_cast<ReachMeleeAction*>(action)))
+        return 1.0f;
+
+    std::vector<MilitaryTrash40::WhirlwindSource> const sources = MilitaryTrash40::WhirlwindSources(botAI, bot);
+    if (sources.empty())
+        return 1.0f;
+
+    Unit* target = follow ? botAI->GetGroupLeader() : action->GetTarget();
+    bool const ranged = MilitaryTrash40::NeedsRangedSpace(bot);
+    return target && MilitaryTrash40::WhirlwindGap(sources, ranged, target) < MilitaryTrash40::MinimumGap(ranged)
+               ? 0.0f
+               : 1.0f;
+}
+
 float Faerlina40Multiplier::GetValue(Action* action)
 {
     if (!IsNaxx40(bot) || PlayerbotAI::IsHeal(bot) || !AI_VALUE2(Unit*, "find target", "grand widow faerlina"))

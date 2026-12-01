@@ -239,6 +239,13 @@ public:
     bool IsActive() override;
 };
 
+class Naxx40MilitaryWhirlwindTrigger : public Trigger
+{
+public:
+    Naxx40MilitaryWhirlwindTrigger(PlayerbotAI* botAI) : Trigger(botAI, "naxx 40 military whirlwind") {}
+    bool IsActive() override;
+};
+
 class Faerlina40Trigger : public Trigger
 {
 public:

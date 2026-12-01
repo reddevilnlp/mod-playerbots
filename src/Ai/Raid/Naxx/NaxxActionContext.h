@@ -75,6 +75,7 @@ public:
         creators["faerlina 40 hold worshipper"] = &RaidNaxxActionContext::faerlina_40_hold_worshipper;
         creators["naxx 40 spider trash choose target"] = &RaidNaxxActionContext::naxx_40_spider_trash_choose_target;
         creators["naxx 40 interrupt spider acolyte"] = &RaidNaxxActionContext::naxx_40_interrupt_spider_acolyte;
+        creators["naxx 40 military stay clear"] = &RaidNaxxActionContext::naxx_40_military_stay_clear;
         creators["maexxna 40 attack web wrap"] = &RaidNaxxActionContext::maexxna_40_attack_web_wrap;
         creators["maexxna 40 web spray hot"] = &RaidNaxxActionContext::maexxna_40_web_spray_hot;
         creators["noth 40 choose target"] = &RaidNaxxActionContext::noth_40_choose_target;
@@ -220,6 +221,7 @@ private:
     {
         return new Naxx40InterruptSpiderAcolyteAction(botAI);
     }
+    static Action* naxx_40_military_stay_clear(PlayerbotAI* botAI) { return new Naxx40MilitaryStayClearAction(botAI); }
     static Action* maexxna_40_attack_web_wrap(PlayerbotAI* botAI) { return new Maexxna40AttackWebWrapAction(botAI); }
     static Action* maexxna_40_web_spray_hot(PlayerbotAI* botAI) { return new Maexxna40WebSprayHotAction(botAI); }
     static Action* noth_40_choose_target(PlayerbotAI* botAI) { return new Noth40ChooseTargetAction(botAI); }

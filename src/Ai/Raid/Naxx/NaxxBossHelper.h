@@ -27,6 +27,7 @@
 #include "Timer.h"
 #include <algorithm>
 #include <array>
+#include <cmath>
 #include <string>
 #include <utility>
 #include <vector>
@@ -84,7 +85,8 @@ inline bool IsActive(Player const* bot, Unit const* boss)
 }
 }  // namespace Anubrekhan40
 
-// The Arachnid Quarter trash of Naxx 40, between the entrance and Maexxna.
+// The Arachnid Quarter trash of Naxx 40, between the entrance and Maexxna, and the Necropolis Acolytes that also
+// stand there and in the Military Quarter.
 namespace SpiderTrash40
 {
 static constexpr uint32 NPC_DREAD_CREEPER = 351010;
@@ -94,14 +96,15 @@ static constexpr uint32 NPC_INFECTIOUS_SKITTERER = 351013;
 static constexpr uint32 NPC_CRYPT_REAVER = 351014;
 static constexpr uint32 NPC_NAXXRAMAS_CULTIST = 351016;
 static constexpr uint32 NPC_NAXXRAMAS_ACOLYTE = 351017;
+static constexpr uint32 NPC_NECROPOLIS_ACOLYTE = 351070;
 static constexpr uint32 SPELL_SHADOW_BOLT_VOLLEY = 28448;
 static constexpr uint32 SPELL_ARCANE_EXPLOSION = 28450;
 
-static constexpr float MinX = 3000.0f;
-static constexpr float MaxX = 3440.0f;
-static constexpr float MinY = -3850.0f;
-static constexpr float MaxY = -3430.0f;
 static constexpr float EngageRange = 45.0f;
+// A Necropolis Acolyte on the floor above or below is another pack.
+static constexpr float AcolyteFloorBand = 5.0f;
+
+inline bool IsAcolyte(uint32 entry) { return entry == NPC_NAXXRAMAS_ACOLYTE || entry == NPC_NECROPOLIS_ACOLYTE; }
 
 // Kill order, first to last. Acolytes' volleys and explosions hit the whole pack; a Crypt Reaver nobody
 // tanks runs through the healers.
@@ -118,15 +121,11 @@ enum Rank : uint8
     RANK_NONE
 };
 
-// In combat in the Arachnid Quarter with no boss engaged.
+// In combat in Naxx 40 with no boss engaged. The ranked units below stand only in the Arachnid Quarter, and the
+// Necropolis Acolytes in the Military Quarter too, so no area check is needed.
 inline bool IsFight(Player* bot)
 {
     if (!IsNaxx40(bot) || !bot->IsInCombat() || !bot->GetGroup())
-        return false;
-
-    float const x = bot->GetPositionX();
-    float const y = bot->GetPositionY();
-    if (x < MinX || x > MaxX || y < MinY || y > MaxY)
         return false;
 
     InstanceScript* instance = bot->GetInstanceScript();
@@ -141,6 +140,7 @@ inline Rank RankOf(Player* bot, Unit const* unit)
     switch (unit->GetEntry())
     {
         case NPC_NAXXRAMAS_ACOLYTE:
+        case NPC_NECROPOLIS_ACOLYTE:
             return RANK_ACOLYTE;
         case NPC_VENOM_STALKER:
             return RANK_VENOM_STALKER;
@@ -168,7 +168,7 @@ inline Rank RankOf(Player* bot, Unit const* unit)
 // The Acolyte's cast worth stopping, or null.
 inline SpellInfo const* AcolyteCast(Unit const* unit)
 {
-    if (!unit || unit->GetEntry() != NPC_NAXXRAMAS_ACOLYTE || !unit->IsAlive())
+    if (!unit || !IsAcolyte(unit->GetEntry()) || !unit->IsAlive())
         return nullptr;
 
     Spell const* spell = unit->GetCurrentSpell(CURRENT_GENERIC_SPELL);
@@ -176,13 +176,59 @@ inline SpellInfo const* AcolyteCast(Unit const* unit)
     return info && (info->Id == SPELL_ARCANE_EXPLOSION || info->Id == SPELL_SHADOW_BOLT_VOLLEY) ? info : nullptr;
 }
 
-// Whether the bot can fight this unit now: alive, in a fight, in reach and in sight.
+// Whether the bot can fight this unit now: alive, in a fight, in reach and in sight, and a Necropolis Acolyte on
+// the bot's own floor.
 inline bool CanEngage(Player* bot, Unit* unit)
 {
+    if (unit->GetEntry() == NPC_NECROPOLIS_ACOLYTE &&
+        std::abs(unit->GetPositionZ() - bot->GetPositionZ()) > AcolyteFloorBand)
+        return false;
+
     return unit->IsAlive() && unit->IsInCombat() && !unit->HasUnitState(UNIT_STATE_EVADE) &&
            bot->GetExactDist(unit) <= EngageRange && bot->IsValidAttackTarget(unit) && bot->IsWithinLOSInMap(unit);
 }
 }  // namespace SpiderTrash40
+
+// The Military Quarter trash of Naxx 40. Deathknight Captains whirl (28335) every few seconds, Unholy Axes whirl
+// under an aura (24236) that ticks 15589, and the packs stand close enough that a pet sent at the wrong one pulls it.
+namespace MilitaryTrash40
+{
+static constexpr uint32 NPC_DEATHKNIGHT_CAPTAIN = 351048;
+static constexpr uint32 NPC_UNHOLY_AXE = 351061;
+static constexpr uint32 SPELL_CAPTAIN_WHIRLWIND = 28335;
+static constexpr uint32 SPELL_AXE_WHIRLWIND_AURA = 24236;
+static constexpr uint32 SPELL_AXE_WHIRLWIND_DAMAGE = 15589;
+static constexpr float WhirlwindSearch = 40.0f;
+static constexpr float FloorBand = 5.0f;
+static constexpr float RangedGap = 2.0f;  // ranged and healers keep this far outside every whirl
+static constexpr float MeleeGap = 1.0f;   // melee keep this far outside a whirl they cannot share
+
+// Includes the unmodified Death Touched Warrior and Death Lord spawns in the lower corridor.
+bool IsTrash(Unit const* unit);
+
+// A pet goes only at a mob a group member is already fighting: one fighting a pet alone is an unclaimed pack.
+bool PetMayAttack(Player* owner, Unit const* target);
+
+struct WhirlwindSource
+{
+    Unit const* unit;
+    float radius;
+    bool active;  // an Axe under its whirl aura
+};
+
+// The Captains and Axes this bot fights, within WhirlwindSearch. Empty for tanks and outside Naxx 40.
+std::vector<WhirlwindSource> WhirlwindSources(PlayerbotAI* botAI, Player* bot);
+
+// Ranged and healers keep clear of every whirl from the start; melee keep out of the overlap of two and away from
+// a single Axe while its aura ticks.
+bool NeedsRangedSpace(Player* bot);
+float WhirlwindGap(std::vector<WhirlwindSource> const& sources, bool ranged, float x, float y, float z);
+inline float WhirlwindGap(std::vector<WhirlwindSource> const& sources, bool ranged, WorldObject const* at)
+{
+    return WhirlwindGap(sources, ranged, at->GetPositionX(), at->GetPositionY(), at->GetPositionZ());
+}
+inline float MinimumGap(bool ranged) { return ranged ? RangedGap : MeleeGap; }
+}  // namespace MilitaryTrash40
 
 namespace Faerlina40
 {

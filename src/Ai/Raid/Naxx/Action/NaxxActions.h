@@ -355,6 +355,14 @@ public:
     bool Execute(Event event) override;
 };
 
+// Steps out of a Deathknight Captain's or Unholy Axe's whirl to the nearest spot clear of it.
+class Naxx40MilitaryStayClearAction : public MovementAction
+{
+public:
+    Naxx40MilitaryStayClearAction(PlayerbotAI* botAI) : MovementAction(botAI, "naxx 40 military stay clear") {}
+    bool Execute(Event event) override;
+};
+
 class Faerlina40ChooseTargetAction : public AttackAction
 {
 public:

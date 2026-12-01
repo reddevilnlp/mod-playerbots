@@ -169,7 +169,7 @@ bool Naxx40InterruptSpiderAcolyteAction::Execute(Event /*event*/)
     float nearest = 0.0f;
     for (ObjectGuid const guid : AI_VALUE(GuidVector, "attackers"))
     {
-        if (guid.GetEntry() != SpiderTrash40::NPC_NAXXRAMAS_ACOLYTE)
+        if (!SpiderTrash40::IsAcolyte(guid.GetEntry()))
             continue;
 
         Unit* unit = botAI->GetUnit(guid);

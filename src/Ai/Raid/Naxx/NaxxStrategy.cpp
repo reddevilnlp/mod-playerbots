@@ -77,6 +77,11 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         { NextAction("naxx 40 spider trash choose target", ACTION_RAID + 1) }
     ));
 
+    // Military Quarter trash (Naxx 40)
+    triggers.push_back(new TriggerNode("naxx 40 military whirlwind",
+        { NextAction("naxx 40 military stay clear", ACTION_EMERGENCY + 3) }
+    ));
+
     // Anub'Rekhan
     triggers.push_back(new TriggerNode("anub'rekhan",
         {
@@ -346,6 +351,7 @@ void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
     multipliers.push_back(new AnubrekhanGenericMultiplier(botAI));
     multipliers.push_back(new Faerlina40Multiplier(botAI));
     multipliers.push_back(new Naxx40SpiderTrashMultiplier(botAI));
+    multipliers.push_back(new Naxx40MilitaryTrashMultiplier(botAI));
     multipliers.push_back(new Noth40Multiplier(botAI));
     multipliers.push_back(new FourHorsemenGenericMultiplier(botAI));
     multipliers.push_back(new FourHorsemen40OpeningMultiplier(botAI));

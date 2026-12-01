@@ -72,6 +72,7 @@ public:
         creators["faerlina 40"] = &RaidNaxxTriggerContext::faerlina_40;
         creators["naxx 40 spider trash"] = &RaidNaxxTriggerContext::naxx_40_spider_trash;
         creators["naxx 40 spider acolyte casting"] = &RaidNaxxTriggerContext::naxx_40_spider_acolyte_casting;
+        creators["naxx 40 military whirlwind"] = &RaidNaxxTriggerContext::naxx_40_military_whirlwind;
         creators["maexxna"] = &RaidNaxxTriggerContext::maexxna;
         creators["maexxna melee"] = &RaidNaxxTriggerContext::maexxna_melee;
         creators["maexxna 40 web wrap"] = &RaidNaxxTriggerContext::maexxna_40_web_wrap;
@@ -218,6 +219,7 @@ private:
     {
         return new Naxx40SpiderAcolyteCastingTrigger(botAI);
     }
+    static Trigger* naxx_40_military_whirlwind(PlayerbotAI* botAI) { return new Naxx40MilitaryWhirlwindTrigger(botAI); }
     static Trigger* maexxna(PlayerbotAI* botAI) { return new MaexxnaTrigger(botAI); }
     static Trigger* maexxna_melee(PlayerbotAI* botAI) { return new MaexxnaMeleeTrigger(botAI); }
     static Trigger* maexxna_40_web_wrap(PlayerbotAI* botAI) { return new Maexxna40WebWrapTrigger(botAI); }
