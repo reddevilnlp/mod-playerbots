@@ -346,7 +346,6 @@ void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
     multipliers.push_back(new AnubrekhanGenericMultiplier(botAI));
     multipliers.push_back(new Faerlina40Multiplier(botAI));
     multipliers.push_back(new Naxx40SpiderTrashMultiplier(botAI));
-    multipliers.push_back(new Maexxna40FlankMultiplier(botAI));
     multipliers.push_back(new Noth40Multiplier(botAI));
     multipliers.push_back(new FourHorsemenGenericMultiplier(botAI));
     multipliers.push_back(new FourHorsemen40OpeningMultiplier(botAI));

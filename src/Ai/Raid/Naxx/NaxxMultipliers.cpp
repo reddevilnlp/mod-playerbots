@@ -470,17 +470,6 @@ float Naxx40SpiderTrashMultiplier::GetValue(Action* action)
                                                                                                             : 1.0f;
 }
 
-float Maexxna40FlankMultiplier::GetValue(Action* action)
-{
-    if (!dynamic_cast<RearFlankAction*>(action) || !IsNaxx40(bot))
-        return 1.0f;
-
-    // "rear flank" moves straight to a point at the boss's height without checking the floor there. In this
-    // room that left five living bots under the floor (Z 158-175) in the archive runs. Melee close in normally.
-    Unit* boss = AI_VALUE2(Unit*, "find target", "maexxna");
-    return boss && boss->IsAlive() && boss->IsInCombat() ? 0.0f : 1.0f;
-}
-
 float Faerlina40Multiplier::GetValue(Action* action)
 {
     if (!IsNaxx40(bot) || PlayerbotAI::IsHeal(bot) || !AI_VALUE2(Unit*, "find target", "grand widow faerlina"))

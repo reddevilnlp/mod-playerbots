@@ -129,13 +129,6 @@ public:
     float GetValue(Action* action) override;
 };
 
-class Maexxna40FlankMultiplier : public Multiplier
-{
-public:
-    Maexxna40FlankMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "maexxna 40 flank") {}
-    float GetValue(Action* action) override;
-};
-
 class Faerlina40Multiplier : public Multiplier
 {
 public:
