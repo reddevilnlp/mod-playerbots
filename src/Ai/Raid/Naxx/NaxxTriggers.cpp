@@ -262,6 +262,19 @@ bool SapphironFlightTrigger::IsActive()
     return helper.IsPhaseFlight();
 }
 
+bool Sapphiron40BlizzardTrigger::IsActive()
+{
+    if (!IsNaxx40(bot) || !helper.UpdateBossAI() || helper.IsFrozen())
+        return false;
+
+    Creature* boss = helper.GetBoss()->ToCreature();
+    if (!boss)
+        return false;
+
+    Sapphiron40::Observation const& state = Sapphiron40::Observe(*boss);
+    return !(boss->IsFlying() && state.sheltering) && Sapphiron40::NearBlizzard(*bot, state);
+}
+
 bool GluthTrigger::IsActive() { return helper.UpdateBossAI(); }
 
 bool GluthMainTankMortalWoundTrigger::IsActive()

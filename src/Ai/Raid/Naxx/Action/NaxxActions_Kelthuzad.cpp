@@ -4,9 +4,14 @@
  * or (at your option) any later version.
  */
 
+#include "LastMovementValue.h"
+#include "MotionMaster.h"
+#include "MoveSpline.h"
 #include "NaxxActions.h"
+#include "NaxxSpellIds.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
+#include <array>
 #include <iterator>
 
 namespace
@@ -15,12 +20,54 @@ namespace
     constexpr float KELTHUZAD_DETONATE_ESCAPE_DISTANCE = 15.0f;
     // A bot outside the Naxx 40 hold walks back this close to the center, well inside the radius.
     constexpr float KELTHUZAD_40_REGROUP_DISTANCE = 16.0f;
+    // Naxx 40: a Shadow Fissure erupts 5.5yd wide; 7yd from its center is clear.
+    constexpr float KELTHUZAD_40_FISSURE_SAFE = 7.0f;
+    constexpr float KELTHUZAD_40_FISSURE_PATH = 12.0f;
+    // Mana Detonation reaches 12.5yd; stepping 0.75yd past it leaves room for the carrier's model.
+    constexpr float KELTHUZAD_40_CARRIER_CLEARANCE = 13.25f;
+    constexpr float KELTHUZAD_40_CARRIER_PATH = 14.0f;
+    constexpr float KELTHUZAD_40_QUARTER_TURN = static_cast<float>(M_PI) / 4.0f;
+    constexpr std::array<float, 5> KELTHUZAD_40_TURNS = {0.0f, KELTHUZAD_40_QUARTER_TURN, -KELTHUZAD_40_QUARTER_TURN,
+                                                         2.0f * KELTHUZAD_40_QUARTER_TURN,
+                                                         -2.0f * KELTHUZAD_40_QUARTER_TURN};
+
+    Position ProjectOnFloor(Player* bot, Position const& origin, float angle, float distance)
+    {
+        float const x = origin.GetPositionX() + std::cos(angle) * distance;
+        float const y = origin.GetPositionY() + std::sin(angle) * distance;
+        return {x, y, bot->GetMapHeight(x, y, bot->GetPositionZ() + 2.0f)};
+    }
 }
 
 bool KelthuzadChooseTargetAction::Execute(Event /*event*/)
 {
     if (!helper.UpdateBossAI())
         return false;
+
+    if (IsNaxx40(bot) && helper.IsPhaseTwo())
+    {
+        if (HealFrostBlast())
+            return true;
+
+        // A Soul Weaver's Wail of Souls cones whoever it reaches, so ranged kill the ones already in the raid.
+        if (PlayerbotAI::IsRanged(bot) && !PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsHeal(bot))
+        {
+            if (Unit* weaver = Kelthuzad40::EngagedSoulWeaver(bot, helper.GetBoss()))
+            {
+                if (context->GetValue<Unit*>("current target")->Get() == weaver)
+                    return false;
+
+                if (!bot->IsWithinMeleeRange(weaver))
+                    return Attack(weaver, false);
+
+                // Too close to cast at it without swinging: select it and let the ranged rotation step back.
+                bot->AttackStop();
+                bot->SetSelection(weaver->GetGUID());
+                context->GetValue<Unit*>("current target")->Set(weaver);
+                return true;
+            }
+        }
+    }
 
     GuidVector attackers = context->GetValue<GuidVector>("attackers")->Get();
     Unit* target = nullptr;
@@ -148,10 +195,55 @@ bool KelthuzadChooseTargetAction::Execute(Event /*event*/)
     return Attack(target, false);
 }
 
+bool KelthuzadChooseTargetAction::HealFrostBlast()
+{
+    if (!PlayerbotAI::IsHeal(bot) || bot->IsNonMeleeSpellCast(true))
+        return false;
+
+    Player* target = Kelthuzad40::UrgentFrostBlastTarget(bot, helper.GetBoss());
+    if (!target)
+        return false;
+
+    // Frost Blast drains 26% of max health per second: only an instant or fast heal lands in time.
+    std::array<char const*, 2> spells;
+    switch (bot->getClass())
+    {
+        case CLASS_DRUID:
+            spells = {"swiftmend", "regrowth"};
+            break;
+        case CLASS_PALADIN:
+            spells = {"holy shock", "flash of light"};
+            break;
+        case CLASS_PRIEST:
+            spells = {"power word: shield", "flash heal"};
+            break;
+        case CLASS_SHAMAN:
+            spells = {"riptide", "lesser healing wave"};
+            break;
+        default:
+            return false;
+    }
+    for (char const* spell : spells)
+    {
+        if (botAI->CanCastSpell(spell, target) && botAI->CastSpell(spell, target))
+            return true;
+    }
+    return false;
+}
+
 bool KelthuzadPositionAction::Execute(Event /*event*/)
 {
     if (!helper.UpdateBossAI())
         return false;
+
+    if (IsNaxx40(bot) && helper.IsPhaseTwo())
+    {
+        if (Naxx40Escape())
+            return true;
+        // The Detonate Mana carrier isolates through "kel'thuzad detonate mana"; nothing here moves it back.
+        if (bot->HasAura(NaxxSpellIds::DetonateMana))
+            return false;
+    }
 
     if (helper.IsPhaseOne())
     {
@@ -166,7 +258,8 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
     }
     else if (helper.IsPhaseTwo())
     {
-        Unit* shadow_fissure = helper.GetAnyShadowFissure();
+        // Naxx 40 reads its fissures in Naxx40Escape, before they erupt.
+        Unit* shadow_fissure = IsNaxx40(bot) ? nullptr : helper.GetAnyShadowFissure();
         if (!shadow_fissure || !bot->IsWithinDistInMap(shadow_fissure, 10.0f))
         {
             float distance, angle;
@@ -215,6 +308,72 @@ bool KelthuzadPositionAction::Execute(Event /*event*/)
         }
     }
     return false;
+}
+
+bool KelthuzadPositionAction::Naxx40Escape()
+{
+    Unit* boss = helper.GetBoss();
+    Position const center(helper.center.first, helper.center.second, bot->GetPositionZ());
+    if (Creature* fissure = Kelthuzad40::NearestFissure(bot, boss))
+    {
+        float const away = fissure->GetAngle(bot);
+        for (float const turn : KELTHUZAD_40_TURNS)
+        {
+            Position const end = ProjectOnFloor(bot, *fissure, away + turn, KELTHUZAD_40_FISSURE_SAFE);
+            if (end.GetPositionZ() > INVALID_HEIGHT &&
+                LaunchEscape(Kelthuzad40::CheckedEscape(bot, end, center, KELTHUZAD_40_FISSURE_PATH, fissure)))
+                return true;
+        }
+        return false;
+    }
+    if (bot->HasAura(NaxxSpellIds::DetonateMana))
+        return false;
+
+    // A frozen carrier cannot walk off, so the bots around it step just past the blast before it goes off.
+    int32 remainingMs = 0;
+    Player* carrier = Kelthuzad40::FrozenManaCarrier(bot, boss, remainingMs);
+    if (!carrier)
+        return false;
+
+    float const maxWalk =
+        std::min(KELTHUZAD_40_CARRIER_PATH, bot->GetSpeed(MOVE_RUN) * (remainingMs - 250) / 1000.0f);
+    float const away = carrier->GetAngle(bot);
+    for (float const turn : KELTHUZAD_40_TURNS)
+    {
+        Position const end = ProjectOnFloor(bot, *carrier, away + turn, KELTHUZAD_40_CARRIER_CLEARANCE);
+        if (end.GetPositionZ() > INVALID_HEIGHT &&
+            LaunchEscape(Kelthuzad40::CheckedEscape(bot, end, center, maxWalk, nullptr)))
+            return true;
+    }
+    return false;
+}
+
+bool KelthuzadPositionAction::LaunchEscape(Movement::PointsArray points)
+{
+    if (points.empty() || !botAI->CanMove() || bot->GetVehicle())
+        return false;
+
+    G3D::Vector3 const end = points.back();
+    LastMovement& last = AI_VALUE(LastMovement&, "last movement");
+    // Already running this escape: let it finish instead of restarting the spline every tick.
+    if (bot->isMoving() && !bot->movespline->Finalized() && last.priority == MovementPriority::MOVEMENT_FORCED &&
+        (bot->movespline->FinalDestination() - end).squaredLength() < 1.0f)
+        return true;
+
+    if (bot->IsSitState())
+        bot->SetStandState(UNIT_STAND_STATE_STAND);
+    bot->CastStop();
+    if (points.size() == 2)
+        points.insert(points.begin() + 1, (points.front() + points.back()) * 0.5f);
+
+    uint32 const before = bot->movespline->GetId();
+    bot->GetMotionMaster()->MoveSplinePath(&points, FORCED_MOVEMENT_RUN);
+    if (bot->movespline->Finalized() || bot->movespline->GetId() == before)
+        return false;
+
+    last.Set(bot->GetMapId(), end.x, end.y, end.z, bot->GetOrientation(), bot->movespline->Duration(),
+             MovementPriority::MOVEMENT_FORCED);
+    return true;
 }
 
 void KelthuzadPositionAction::GetRangedSpot(int32 index, float& distance, float& angle) const

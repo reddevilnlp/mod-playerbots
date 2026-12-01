@@ -467,6 +467,17 @@ private:
     SapphironBossHelper helper;
 };
 
+// Naxx 40: in a Blizzard or one of its Chill patches, outside the shelter window. The scan is shared for 200 ms.
+class Sapphiron40BlizzardTrigger : public Trigger
+{
+public:
+    Sapphiron40BlizzardTrigger(PlayerbotAI* botAI) : Trigger(botAI, "sapphiron 40 blizzard"), helper(botAI) {}
+    bool IsActive() override;
+
+private:
+    SapphironBossHelper helper;
+};
+
 class GluthTrigger : public Trigger
 {
 public:

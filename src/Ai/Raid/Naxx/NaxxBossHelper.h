@@ -13,6 +13,7 @@
 #include "Group.h"
 #include "Log.h"
 #include "MotionMaster.h"
+#include "MoveSplineInitArgs.h"
 #include "NamedObjectContext.h"
 #include "NaxxSpellIds.h"
 #include "ObjectAccessor.h"
@@ -722,6 +723,22 @@ private:
     uint32 _refreshedMs = 0;
     std::vector<ObjectGuid> _priests;
 };
+
+static constexpr uint32 NpcSoulWeaver40 = 351075;
+static constexpr uint32 SpellFrostBlast = 27808;
+
+// A Shadow Fissure summoned by the boss within its 5.5 yd warning range, read directly: it erupts after 2 s.
+Creature* NearestFissure(Player* bot, Unit* boss);
+// A dry path from the bot to `end` inside the 44 yd arena, no longer than `lengthLimit`. With a fissure, no point
+// gets closer to it than the bot already is. Empty when there is none.
+Movement::PointsArray CheckedEscape(Player* bot, Position const& end, Position const& center, float lengthLimit,
+                                    Unit const* fissure);
+// The nearest member frozen by Frost Blast while carrying Detonate Mana within 12.5 yd; it cannot walk away.
+Player* FrozenManaCarrier(Player* bot, Unit* boss, int32& remainingMs);
+// The healer's most urgent Frost Blast target under 65% HP, in reach; the boss's own target counts 15% lower.
+Player* UrgentFrostBlastTarget(Player* bot, Unit* boss);
+// The ranged dps target in phase two: a Soul Weaver already on its victim first, then the most wounded one.
+Unit* EngagedSoulWeaver(Player* bot, Unit* boss);
 }  // namespace Kelthuzad40
 
 template <class BossAiType>
@@ -895,6 +912,7 @@ public:
 
         return _unit != nullptr;
     }
+    Unit* GetBoss() const { return _unit; }
     bool IsPhaseOne() { return _unit && _unit->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE); }
     bool IsPhaseTwo() { return _unit && !_unit->HasUnitFlag(UNIT_FLAG_NON_ATTACKABLE); }
     Unit* GetAnyShadowFissure()
@@ -942,6 +960,44 @@ private:
     Unit* _unit = nullptr;
 };
 
+// Naxx 40 Sapphiron. Blizzard hits for 3-4k, so its creature and the Chill patches each pulse leaves are avoided
+// before the Chill aura lands. In the air the raid spreads, then shelters once the whole Icebolt volley is down,
+// one seat per bot behind every block, and holds cover until landing. One observation per instance, 200 ms old at
+// most, shared by the raid.
+namespace Sapphiron40
+{
+struct Zone
+{
+    Position center;
+    float radius;
+};
+
+struct Observation
+{
+    uint32 instanceId = 0;
+    ObjectGuid bossGuid;
+    uint32 sampledAt = 0;
+    uint32 liftedAt = 0;
+    uint32 finalBlockAt = 0;
+    bool sheltering = false;
+    std::vector<ObjectGuid> blocks;  // the frozen members, kept until landing even if they die
+    std::vector<Zone> blizzards;
+};
+
+Observation const& Observe(Creature& boss);
+bool NearBlizzard(Position const& pos, Observation const& state);
+// Out of the Blizzard or the Chill patch the bot stands in, on a dry path; false when not in one or no way out.
+bool EscapeBlizzard(Player* bot, Creature const& boss, Observation const& state, Position& dest);
+// A block stands between Sapphiron and the bot.
+bool HasCover(Player const* bot, Creature const& boss, Observation const& state);
+bool FindShelter(Player* bot, Creature const& boss, Observation const& state, uint32 slot, Position& dest);
+// Before the volley: three rings around the boss's home, 40 seats.
+Position SpreadPosition(Creature const& boss, uint32 slot);
+// Ranged and healers on the flank, 94-116 degrees from the boss's facing, clear of Cleave and Tail Sweep.
+bool InGroundFlank(Creature const& boss, Position const& pos);
+bool FindRangedFlank(Player* bot, Creature const& boss, Observation const& state, uint32 slot, Position& dest);
+}  // namespace Sapphiron40
+
 class SapphironBossHelper : public AiObject
 {
 public:
@@ -970,6 +1026,7 @@ public:
         _was_flying = now_flying;
         return true;
     }
+    Unit* GetBoss() const { return _unit; }
     bool IsPhaseGround() { return _unit && !_unit->IsFlying(); }
     bool IsPhaseFlight() { return _unit && _unit->IsFlying(); }
     bool JustLanded()

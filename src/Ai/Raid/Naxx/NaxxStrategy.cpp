@@ -282,6 +282,10 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         { NextAction("sapphiron flight position", ACTION_RAID + 1) }
     ));
 
+    triggers.push_back(new TriggerNode("sapphiron 40 blizzard",
+        { NextAction("sapphiron 40 leave blizzard", ACTION_EMERGENCY + 2) }
+    ));
+
     triggers.push_back(new TriggerNode("sapphiron frost resistance trigger",
         { NextAction("sapphiron frost resistance action", ACTION_RAID) }
     ));

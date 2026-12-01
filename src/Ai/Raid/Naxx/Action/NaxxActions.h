@@ -278,6 +278,11 @@ protected:
     SapphironBossHelper helper;
     bool Naxx40Position();
     bool MoveToLandingSpot();
+    bool MoveToSpot(Position const& spot, MovementPriority priority)
+    {
+        return MoveTo(NAXX_MAP_ID, spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                      false, priority, true);
+    }
 };
 
 class SapphironFlightPositionAction : public MovementAction
@@ -287,6 +292,28 @@ public:
     bool Execute(Event event) override;
 
 protected:
+    SapphironBossHelper helper;
+    bool Naxx40Flight();
+    bool StopCurrentMove();
+    bool MoveToSpot(Position const& spot, MovementPriority priority)
+    {
+        return MoveTo(NAXX_MAP_ID, spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                      false, priority, true);
+    }
+};
+
+// Naxx 40: out of a Blizzard or its Chill patches before the Chill aura lands, in either phase.
+class Sapphiron40LeaveBlizzardAction : public MovementAction
+{
+public:
+    Sapphiron40LeaveBlizzardAction(PlayerbotAI* botAI)
+        : MovementAction(botAI, "sapphiron 40 leave blizzard"), helper(botAI)
+    {
+    }
+    bool isUseful() override;
+    bool Execute(Event event) override;
+
+private:
     SapphironBossHelper helper;
 };
 
@@ -304,6 +331,8 @@ public:
     virtual bool Execute(Event event);
 
 private:
+    bool HealFrostBlast();
+
     KelthuzadBossHelper helper;
     Kelthuzad40::ShackleRoster _shackleRoster;
 };
@@ -317,6 +346,8 @@ public:
 private:
     KelthuzadBossHelper helper;
     void GetRangedSpot(int32 index, float& distance, float& angle) const;
+    bool Naxx40Escape();
+    bool LaunchEscape(Movement::PointsArray points);
 };
 
 // Detonate Mana burns 10% of the target's mana and hits everyone around it for ten times that.

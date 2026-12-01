@@ -398,6 +398,14 @@ float SapphironGenericMultiplier::GetValue(Action* action)
     if (dynamic_cast<CastDeathGripAction*>(action) || dynamic_cast<CombatFormationMoveAction*>(action))
         return 0.0f;
 
+    // Naxx 40: in the air only the flight position and the Blizzard escape move anyone.
+    if (IsNaxx40(bot))
+        return helper.IsPhaseFlight() && dynamic_cast<MovementAction*>(action) &&
+                       !dynamic_cast<SapphironFlightPositionAction*>(action) &&
+                       !dynamic_cast<Sapphiron40LeaveBlizzardAction*>(action)
+                   ? 0.0f
+                   : 1.0f;
+
     // Until Frost Breath lands, nothing else may walk a bot out from behind its ice block.
     if (dynamic_cast<MovementAction*>(action) && !dynamic_cast<SapphironFlightPositionAction*>(action) &&
         helper.InIceboltWindow())
@@ -483,9 +491,11 @@ float KelthuzadGenericMultiplier::GetValue(Action* action)
     // "kel'thuzad 40 shackle" owns the Guardians: a priest holds one Shackle, so a stray cast frees its own Guardian.
     if (IsNaxx40(bot) && dynamic_cast<CastShackleUndeadAction*>(action))
         return 0.0f;
-    // While Detonate Mana counts down, nothing walks the bot back into the raid.
+    // While Detonate Mana counts down, nothing walks the bot back into the raid. On Naxx 40 "kel'thuzad position"
+    // only steps the carrier out of a Shadow Fissure.
     if (bot->HasAura(NaxxSpellIds::DetonateMana) && dynamic_cast<MovementAction*>(action) &&
-        !dynamic_cast<KelthuzadDetonateManaAction*>(action) && !dynamic_cast<AvoidAoeAction*>(action))
+        !dynamic_cast<KelthuzadDetonateManaAction*>(action) && !dynamic_cast<AvoidAoeAction*>(action) &&
+        !(IsNaxx40(bot) && dynamic_cast<KelthuzadPositionAction*>(action)))
         return 0.0f;
 
     if (helper.IsPhaseOne())
@@ -511,7 +521,9 @@ float KelthuzadGenericMultiplier::GetValue(Action* action)
     {
         if (dynamic_cast<CastBlizzardAction*>(action) || dynamic_cast<CastFrostNovaAction*>(action))
             return 0.0f;
-
+        // Naxx 40: Volley channels in place, so the hunter misses the fissures and Mana Detonation around it.
+        if (IsNaxx40(bot) && dynamic_cast<CastVolleyAction*>(action))
+            return 0.0f;
     }
     return 1.0f;
 }

@@ -62,6 +62,7 @@ public:
 
         creators["sapphiron ground"] = &RaidNaxxTriggerContext::sapphiron_ground;
         creators["sapphiron flight"] = &RaidNaxxTriggerContext::sapphiron_flight;
+        creators["sapphiron 40 blizzard"] = &RaidNaxxTriggerContext::sapphiron_40_blizzard;
         creators["sapphiron frost resistance trigger"] = &RaidNaxxTriggerContext::sapphiron_frost_resistance;
         creators["sapphiron frost resistance totem trigger"] = &RaidNaxxTriggerContext::sapphiron_frost_totem;
 
@@ -204,6 +205,7 @@ private:
 
     static Trigger* sapphiron_ground(PlayerbotAI* botAI) { return new SapphironGroundTrigger(botAI); }
     static Trigger* sapphiron_flight(PlayerbotAI* botAI) { return new SapphironFlightTrigger(botAI); }
+    static Trigger* sapphiron_40_blizzard(PlayerbotAI* botAI) { return new Sapphiron40BlizzardTrigger(botAI); }
     static Trigger* sapphiron_frost_resistance(PlayerbotAI* botAI)
     {
         return new BossFrostResistanceTrigger(botAI, "sapphiron");

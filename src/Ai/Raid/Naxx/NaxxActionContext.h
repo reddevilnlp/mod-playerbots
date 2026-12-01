@@ -63,6 +63,7 @@ public:
 
         creators["sapphiron ground position"] = &RaidNaxxActionContext::sapphiron_ground_position;
         creators["sapphiron flight position"] = &RaidNaxxActionContext::sapphiron_flight_position;
+        creators["sapphiron 40 leave blizzard"] = &RaidNaxxActionContext::sapphiron_40_leave_blizzard;
         creators["sapphiron frost resistance action"] = &RaidNaxxActionContext::sapphiron_frost_resistance;
         creators["sapphiron frost resistance totem action"] = &RaidNaxxActionContext::sapphiron_frost_totem;
 
@@ -197,6 +198,7 @@ private:
     // SapphironGroundMainTankPositionAction(botAI); }
     static Action* sapphiron_ground_position(PlayerbotAI* botAI) { return new SapphironGroundPositionAction(botAI); }
     static Action* sapphiron_flight_position(PlayerbotAI* botAI) { return new SapphironFlightPositionAction(botAI); }
+    static Action* sapphiron_40_leave_blizzard(PlayerbotAI* botAI) { return new Sapphiron40LeaveBlizzardAction(botAI); }
     static Action* sapphiron_frost_resistance(PlayerbotAI* botAI)
     {
         return new BossFrostResistanceAction(botAI, "sapphiron");
