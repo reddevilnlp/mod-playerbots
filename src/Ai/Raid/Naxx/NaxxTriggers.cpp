@@ -387,7 +387,8 @@ bool Naxx40MilitaryWhirlwindTrigger::IsActive()
 
 bool Faerlina40Trigger::IsActive()
 {
-    return IsNaxx40(bot) && !PlayerbotAI::IsHeal(bot) && AI_VALUE2(Unit*, "find target", "grand widow faerlina");
+    return IsNaxx40(bot) && !PlayerbotAI::IsHeal(bot) &&
+           Faerlina40::IsEngaged(AI_VALUE2(Unit*, "find target", "grand widow faerlina"));
 }
 
 bool MaexxnaTrigger::IsActive()

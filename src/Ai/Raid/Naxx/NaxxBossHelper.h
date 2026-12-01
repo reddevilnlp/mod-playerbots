@@ -246,6 +246,13 @@ inline bool IsFollower(PlayerbotAI* botAI, Unit const* unit)
 {
     return unit && botAI->EqualLowercaseName(unit->GetName(), "naxxramas follower");
 }
+
+// Area damage further than this from every Worshipper leaves them alive. Covers Blizzard, Rain of Fire and
+// the other ground spells around a target, and Whirlwind, Cleave and Consecration around the bot.
+static constexpr float WorshipperAoeClearance = 12.0f;
+
+// The encounter rules start with the pull. Before it the raid clears the trash around her like any other.
+inline bool IsEngaged(Unit const* boss) { return boss && boss->IsInCombat(); }
 }  // namespace Faerlina40
 
 namespace Maexxna40

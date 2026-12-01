@@ -13,7 +13,7 @@
 bool Faerlina40ChooseTargetAction::Execute(Event /*event*/)
 {
     Unit* boss = AI_VALUE2(Unit*, "find target", "grand widow faerlina");
-    if (!boss)
+    if (!Faerlina40::IsEngaged(boss))
         return false;
 
     Unit* target = boss;
@@ -21,22 +21,29 @@ bool Faerlina40ChooseTargetAction::Execute(Event /*event*/)
     {
         std::vector<Unit*> worshippers;
         Unit* follower = nullptr;
+        // Trash that joins the fight: Cultists, Acolytes and the rest. It dies before her.
+        Unit* trash = nullptr;
         for (ObjectGuid const guid : AI_VALUE(GuidVector, "attackers"))
         {
             Unit* unit = botAI->GetUnit(guid);
-            if (!unit || !unit->IsAlive())
+            if (!unit || !unit->IsAlive() || unit == boss)
                 continue;
 
             if (Faerlina40::IsWorshipper(botAI, unit))
                 worshippers.push_back(unit);
-            else if (Faerlina40::IsFollower(botAI, unit) &&
-                     (!follower || unit->GetHealthPct() < follower->GetHealthPct()))
-                follower = unit;
+            else if (Faerlina40::IsFollower(botAI, unit))
+            {
+                if (!follower || unit->GetHealthPct() < follower->GetHealthPct())
+                    follower = unit;
+            }
+            else if (bot->IsValidAttackTarget(unit) &&
+                     (!trash || bot->GetExactDist(unit) < bot->GetExactDist(trash)))
+                trash = unit;
         }
 
         if (PlayerbotAI::IsTank(bot))
         {
-            // One assist tank per Worshipper, in a stable order; the others help on the Followers.
+            // One assist tank per Worshipper, in a stable order; the others pick up the Followers and the trash.
             std::sort(worshippers.begin(), worshippers.end(),
                       [](Unit* a, Unit* b) { return a->GetGUID() < b->GetGUID(); });
             int32 slot = GetAssistTankSlot(bot, static_cast<uint8>(worshippers.size()));
@@ -44,6 +51,8 @@ bool Faerlina40ChooseTargetAction::Execute(Event /*event*/)
                 target = worshippers[slot];
             else if (follower)
                 target = follower;
+            else if (trash)
+                target = trash;
             else
                 return false;
         }
@@ -55,6 +64,8 @@ bool Faerlina40ChooseTargetAction::Execute(Event /*event*/)
             target = *std::min_element(worshippers.begin(), worshippers.end(), [boss](Unit* a, Unit* b)
                                        { return boss->GetExactDist2d(a) < boss->GetExactDist2d(b); });
         }
+        else if (trash)
+            target = trash;
     }
 
     if (AI_VALUE(Unit*, "current target") == target)

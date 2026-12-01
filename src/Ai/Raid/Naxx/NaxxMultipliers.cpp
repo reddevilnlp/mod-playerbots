@@ -594,21 +594,37 @@ float Naxx40MilitaryTrashMultiplier::GetValue(Action* action)
 
 float Faerlina40Multiplier::GetValue(Action* action)
 {
-    if (!IsNaxx40(bot) || PlayerbotAI::IsHeal(bot) || !AI_VALUE2(Unit*, "find target", "grand widow faerlina"))
+    // Cheap action-type checks first; the encounter is only looked up for actions this may block.
+    bool const dpsAssist = dynamic_cast<DpsAssistAction*>(action) != nullptr;
+    bool const tankAssist = !dpsAssist && dynamic_cast<TankAssistAction*>(action) != nullptr;
+    bool const areaDamage = !dpsAssist && !tankAssist && IsAreaDamageAction(action);
+    if ((!dpsAssist && !tankAssist && !areaDamage) || !IsNaxx40(bot) || PlayerbotAI::IsHeal(bot) ||
+        !Faerlina40::IsEngaged(AI_VALUE2(Unit*, "find target", "grand widow faerlina")))
         return 1.0f;
 
     // "faerlina 40 choose target" picks the targets. A tank assist would drop a Worshipper the tank holds.
-    if (dynamic_cast<DpsAssistAction*>(action))
+    if (dpsAssist)
         return 0.0f;
 
-    if (dynamic_cast<TankAssistAction*>(action) &&
+    if (tankAssist &&
         (PlayerbotAI::IsMainTank(bot) || Faerlina40::IsWorshipper(botAI, AI_VALUE(Unit*, "current target"))))
         return 0.0f;
 
-    // Worshippers are kept alive for Widow's Embrace and stand next to her.
-    if (IsAreaDamageAction(action))
-        return 0.0f;
+    if (tankAssist)
+        return 1.0f;
 
+    // Worshippers are kept alive for Widow's Embrace, so area damage waits only while one is in its reach.
+    Unit* target = AI_VALUE(Unit*, "current target");
+    for (ObjectGuid const guid : AI_VALUE(GuidVector, "attackers"))
+    {
+        Unit* unit = botAI->GetUnit(guid);
+        if (!unit || !unit->IsAlive() || !Faerlina40::IsWorshipper(botAI, unit))
+            continue;
+
+        if (bot->GetExactDist(unit) <= Faerlina40::WorshipperAoeClearance ||
+            (target && target->GetExactDist(unit) <= Faerlina40::WorshipperAoeClearance))
+            return 0.0f;
+    }
     return 1.0f;
 }
 
