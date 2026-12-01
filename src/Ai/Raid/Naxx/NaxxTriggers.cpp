@@ -332,6 +332,26 @@ bool FaerlinaTrigger::IsActive()
     return true;
 }
 
+bool Naxx40SpiderTrashTrigger::IsActive()
+{
+    return !PlayerbotAI::IsTank(bot) && !PlayerbotAI::IsHeal(bot) && SpiderTrash40::IsFight(bot);
+}
+
+bool Naxx40SpiderAcolyteCastingTrigger::IsActive()
+{
+    if (bot->getClass() == CLASS_WARLOCK || !SpiderTrash40::IsFight(bot))
+        return false;
+
+    // "attackers" is the cached list of the pack the raid is fighting; only Acolytes are looked at further.
+    for (ObjectGuid const guid : AI_VALUE(GuidVector, "attackers"))
+    {
+        if (guid.GetEntry() == SpiderTrash40::NPC_NAXXRAMAS_ACOLYTE &&
+            SpiderTrash40::AcolyteCast(botAI->GetUnit(guid)))
+            return true;
+    }
+    return false;
+}
+
 bool Faerlina40Trigger::IsActive()
 {
     return IsNaxx40(bot) && !PlayerbotAI::IsHeal(bot) && AI_VALUE2(Unit*, "find target", "grand widow faerlina");

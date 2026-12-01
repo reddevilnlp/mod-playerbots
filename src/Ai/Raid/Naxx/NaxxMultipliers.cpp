@@ -440,6 +440,14 @@ float AnubrekhanGenericMultiplier::GetValue(Action* action)
     if (!boss)
         return 1.0f;
 
+    // Naxx 40: during the swarm only "anub'rekhan position" moves anyone, and nobody closes to melee.
+    // Any other path may cross the boss or end in the slime pool.
+    if (Anubrekhan40::IsActive(bot, boss) && IsAnubrekhanLocustSwarm(boss) &&
+        !dynamic_cast<AnubrekhanPositionAction*>(action) &&
+        (dynamic_cast<MovementAction*>(action) || dynamic_cast<CastReachTargetSpellAction*>(action) ||
+         dynamic_cast<CastMeleeSpellAction*>(action)))
+        return 0.0f;
+
     if (dynamic_cast<FleeAction*>(action) && IsAnubrekhanLocustSwarm(boss))
         return 0.0f;
 
@@ -448,6 +456,29 @@ float AnubrekhanGenericMultiplier::GetValue(Action* action)
         return 0.0f;
 
     return 1.0f;
+}
+
+float Naxx40SpiderTrashMultiplier::GetValue(Action* action)
+{
+    // "naxx 40 spider trash choose target" keeps damage dealers on the kill order; an assist would drop it.
+    if (!dynamic_cast<DpsAssistAction*>(action) || PlayerbotAI::IsTank(bot) || PlayerbotAI::IsHeal(bot) ||
+        !SpiderTrash40::IsFight(bot))
+        return 1.0f;
+
+    Unit* target = AI_VALUE(Unit*, "current target");
+    return target && target->IsAlive() && SpiderTrash40::RankOf(bot, target) != SpiderTrash40::RANK_NONE ? 0.0f
+                                                                                                            : 1.0f;
+}
+
+float Maexxna40FlankMultiplier::GetValue(Action* action)
+{
+    if (!dynamic_cast<RearFlankAction*>(action) || !IsNaxx40(bot))
+        return 1.0f;
+
+    // "rear flank" moves straight to a point at the boss's height without checking the floor there. In this
+    // room that left five living bots under the floor (Z 158-175) in the archive runs. Melee close in normally.
+    Unit* boss = AI_VALUE2(Unit*, "find target", "maexxna");
+    return boss && boss->IsAlive() && boss->IsInCombat() ? 0.0f : 1.0f;
 }
 
 float Faerlina40Multiplier::GetValue(Action* action)

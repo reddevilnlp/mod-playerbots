@@ -334,6 +334,25 @@ public:
     AnubrekhanPositionAction(PlayerbotAI* botAI)
         : RotateAroundTheCenterPointAction(botAI, "anub'rekhan position", 3272.49f, -3476.27f, 45.0f, 16) {}
     bool Execute(Event event) override;
+
+private:
+    bool PositionNaxx40(Unit* boss);
+    bool LaunchNaxx40(Unit* boss, float x, float y, float startDistance, bool swarm, bool tank);
+};
+
+class Naxx40SpiderTrashChooseTargetAction : public AttackAction
+{
+public:
+    Naxx40SpiderTrashChooseTargetAction(PlayerbotAI* botAI)
+        : AttackAction(botAI, "naxx 40 spider trash choose target") {}
+    bool Execute(Event event) override;
+};
+
+class Naxx40InterruptSpiderAcolyteAction : public Action
+{
+public:
+    Naxx40InterruptSpiderAcolyteAction(PlayerbotAI* botAI) : Action(botAI, "naxx 40 interrupt spider acolyte") {}
+    bool Execute(Event event) override;
 };
 
 class Faerlina40ChooseTargetAction : public AttackAction

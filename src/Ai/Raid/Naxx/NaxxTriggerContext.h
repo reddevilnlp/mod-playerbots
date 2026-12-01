@@ -70,6 +70,8 @@ public:
         creators["anub'rekhan"] = &RaidNaxxTriggerContext::anubrekhan;
         creators["faerlina"] = &RaidNaxxTriggerContext::faerlina;
         creators["faerlina 40"] = &RaidNaxxTriggerContext::faerlina_40;
+        creators["naxx 40 spider trash"] = &RaidNaxxTriggerContext::naxx_40_spider_trash;
+        creators["naxx 40 spider acolyte casting"] = &RaidNaxxTriggerContext::naxx_40_spider_acolyte_casting;
         creators["maexxna"] = &RaidNaxxTriggerContext::maexxna;
         creators["maexxna melee"] = &RaidNaxxTriggerContext::maexxna_melee;
         creators["maexxna 40 web wrap"] = &RaidNaxxTriggerContext::maexxna_40_web_wrap;
@@ -211,6 +213,11 @@ private:
     static Trigger* anubrekhan(PlayerbotAI* botAI) { return new AnubrekhanTrigger(botAI); }
     static Trigger* faerlina(PlayerbotAI* botAI) { return new FaerlinaTrigger(botAI); }
     static Trigger* faerlina_40(PlayerbotAI* botAI) { return new Faerlina40Trigger(botAI); }
+    static Trigger* naxx_40_spider_trash(PlayerbotAI* botAI) { return new Naxx40SpiderTrashTrigger(botAI); }
+    static Trigger* naxx_40_spider_acolyte_casting(PlayerbotAI* botAI)
+    {
+        return new Naxx40SpiderAcolyteCastingTrigger(botAI);
+    }
     static Trigger* maexxna(PlayerbotAI* botAI) { return new MaexxnaTrigger(botAI); }
     static Trigger* maexxna_melee(PlayerbotAI* botAI) { return new MaexxnaMeleeTrigger(botAI); }
     static Trigger* maexxna_40_web_wrap(PlayerbotAI* botAI) { return new Maexxna40WebWrapTrigger(botAI); }

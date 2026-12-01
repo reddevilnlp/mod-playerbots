@@ -225,6 +225,20 @@ public:
      bool IsActive() override;
  };
 
+class Naxx40SpiderTrashTrigger : public Trigger
+{
+public:
+    Naxx40SpiderTrashTrigger(PlayerbotAI* botAI) : Trigger(botAI, "naxx 40 spider trash") {}
+    bool IsActive() override;
+};
+
+class Naxx40SpiderAcolyteCastingTrigger : public Trigger
+{
+public:
+    Naxx40SpiderAcolyteCastingTrigger(PlayerbotAI* botAI) : Trigger(botAI, "naxx 40 spider acolyte casting") {}
+    bool IsActive() override;
+};
+
 class Faerlina40Trigger : public Trigger
 {
 public:

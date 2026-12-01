@@ -122,6 +122,20 @@ public:
     float GetValue(Action* action) override;
 };
 
+class Naxx40SpiderTrashMultiplier : public Multiplier
+{
+public:
+    Naxx40SpiderTrashMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "naxx 40 spider trash") {}
+    float GetValue(Action* action) override;
+};
+
+class Maexxna40FlankMultiplier : public Multiplier
+{
+public:
+    Maexxna40FlankMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "maexxna 40 flank") {}
+    float GetValue(Action* action) override;
+};
+
 class Faerlina40Multiplier : public Multiplier
 {
 public:

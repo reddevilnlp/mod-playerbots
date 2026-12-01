@@ -22,6 +22,7 @@
 #include "SharedDefines.h"
 #include "Spell.h"
 #include "SpellAuras.h"
+#include "SpellInfo.h"
 #include "ThreatManager.h"
 #include "Timer.h"
 #include <algorithm>
@@ -62,6 +63,126 @@ inline bool IsAnubrekhanLocustSwarm(Unit* boss)
     return spell && NaxxSpellIds::MatchesAnySpellId(spell->m_spellInfo,
                                                     {NaxxSpellIds::LocustSwarm10, NaxxSpellIds::LocustSwarm25});
 }
+
+namespace Anubrekhan40
+{
+// The stock 45 yd tank ring runs into the walls and the slime pool of this room: 505 of its 1152 points
+// have no floor and 161 are in slime. The 37 yd ring is dry all the way round.
+static constexpr float RoomX = 3272.49f;
+static constexpr float RoomY = -3476.27f;
+static constexpr float RoomRadius = 50.0f;
+static constexpr float TankRingRadius = 37.0f;
+// The spacing that took the archive runs through every swarm without a death.
+static constexpr float SafeDistance = 18.0f;
+static constexpr float BacklineDistance = 22.0f;
+static constexpr float MaxPathLength = 36.0f;
+static constexpr float MaxHeightStep = 2.0f;
+
+inline bool IsActive(Player const* bot, Unit const* boss)
+{
+    return IsNaxx40(bot) && boss && boss->IsAlive() && boss->IsInCombat();
+}
+}  // namespace Anubrekhan40
+
+// The Arachnid Quarter trash of Naxx 40, between the entrance and Maexxna.
+namespace SpiderTrash40
+{
+static constexpr uint32 NPC_DREAD_CREEPER = 351010;
+static constexpr uint32 NPC_CARRION_SPINNER = 351011;
+static constexpr uint32 NPC_VENOM_STALKER = 351012;
+static constexpr uint32 NPC_INFECTIOUS_SKITTERER = 351013;
+static constexpr uint32 NPC_CRYPT_REAVER = 351014;
+static constexpr uint32 NPC_NAXXRAMAS_CULTIST = 351016;
+static constexpr uint32 NPC_NAXXRAMAS_ACOLYTE = 351017;
+static constexpr uint32 SPELL_SHADOW_BOLT_VOLLEY = 28448;
+static constexpr uint32 SPELL_ARCANE_EXPLOSION = 28450;
+
+static constexpr float MinX = 3000.0f;
+static constexpr float MaxX = 3440.0f;
+static constexpr float MinY = -3850.0f;
+static constexpr float MaxY = -3430.0f;
+static constexpr float EngageRange = 45.0f;
+
+// Kill order, first to last. Acolytes' volleys and explosions hit the whole pack; a Crypt Reaver nobody
+// tanks runs through the healers.
+enum Rank : uint8
+{
+    RANK_ACOLYTE,
+    RANK_VENOM_STALKER,
+    RANK_LOOSE_REAVER,
+    RANK_SPINNER,
+    RANK_TANKED_REAVER,
+    RANK_DREAD_CREEPER,
+    RANK_CULTIST,
+    RANK_SKITTERER,
+    RANK_NONE
+};
+
+// In combat in the Arachnid Quarter with no boss engaged.
+inline bool IsFight(Player* bot)
+{
+    if (!IsNaxx40(bot) || !bot->IsInCombat() || !bot->GetGroup())
+        return false;
+
+    float const x = bot->GetPositionX();
+    float const y = bot->GetPositionY();
+    if (x < MinX || x > MaxX || y < MinY || y > MaxY)
+        return false;
+
+    InstanceScript* instance = bot->GetInstanceScript();
+    return instance && !instance->IsEncounterInProgress();
+}
+
+inline Rank RankOf(Player* bot, Unit const* unit)
+{
+    if (!unit)
+        return RANK_NONE;
+
+    switch (unit->GetEntry())
+    {
+        case NPC_NAXXRAMAS_ACOLYTE:
+            return RANK_ACOLYTE;
+        case NPC_VENOM_STALKER:
+            return RANK_VENOM_STALKER;
+        case NPC_CRYPT_REAVER:
+        {
+            Unit* victim = unit->GetVictim();
+            Player* tank = victim ? victim->ToPlayer() : nullptr;
+            bool const tanked =
+                !victim || (tank && tank->GetGroup() == bot->GetGroup() && PlayerbotAI::IsTank(tank));
+            return tanked ? RANK_TANKED_REAVER : RANK_LOOSE_REAVER;
+        }
+        case NPC_CARRION_SPINNER:
+            return RANK_SPINNER;
+        case NPC_DREAD_CREEPER:
+            return RANK_DREAD_CREEPER;
+        case NPC_NAXXRAMAS_CULTIST:
+            return RANK_CULTIST;
+        case NPC_INFECTIOUS_SKITTERER:
+            return RANK_SKITTERER;
+        default:
+            return RANK_NONE;
+    }
+}
+
+// The Acolyte's cast worth stopping, or null.
+inline SpellInfo const* AcolyteCast(Unit const* unit)
+{
+    if (!unit || unit->GetEntry() != NPC_NAXXRAMAS_ACOLYTE || !unit->IsAlive())
+        return nullptr;
+
+    Spell const* spell = unit->GetCurrentSpell(CURRENT_GENERIC_SPELL);
+    SpellInfo const* info = spell ? spell->GetSpellInfo() : nullptr;
+    return info && (info->Id == SPELL_ARCANE_EXPLOSION || info->Id == SPELL_SHADOW_BOLT_VOLLEY) ? info : nullptr;
+}
+
+// Whether the bot can fight this unit now: alive, in a fight, in reach and in sight.
+inline bool CanEngage(Player* bot, Unit* unit)
+{
+    return unit->IsAlive() && unit->IsInCombat() && !unit->HasUnitState(UNIT_STATE_EVADE) &&
+           bot->GetExactDist(unit) <= EngageRange && bot->IsValidAttackTarget(unit) && bot->IsWithinLOSInMap(unit);
+}
+}  // namespace SpiderTrash40
 
 namespace Faerlina40
 {

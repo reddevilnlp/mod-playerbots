@@ -68,6 +68,15 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         { NextAction("kel'thuzad 40 shackle", ACTION_RAID + 3) }
     ));
 
+    // Arachnid Quarter trash (Naxx 40)
+    triggers.push_back(new TriggerNode("naxx 40 spider acolyte casting",
+        { NextAction("naxx 40 interrupt spider acolyte", ACTION_RAID + 2) }
+    ));
+
+    triggers.push_back(new TriggerNode("naxx 40 spider trash",
+        { NextAction("naxx 40 spider trash choose target", ACTION_RAID + 1) }
+    ));
+
     // Anub'Rekhan
     triggers.push_back(new TriggerNode("anub'rekhan",
         {
@@ -336,6 +345,8 @@ void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
     multipliers.push_back(new KelthuzadGenericMultiplier(botAI));
     multipliers.push_back(new AnubrekhanGenericMultiplier(botAI));
     multipliers.push_back(new Faerlina40Multiplier(botAI));
+    multipliers.push_back(new Naxx40SpiderTrashMultiplier(botAI));
+    multipliers.push_back(new Maexxna40FlankMultiplier(botAI));
     multipliers.push_back(new Noth40Multiplier(botAI));
     multipliers.push_back(new FourHorsemenGenericMultiplier(botAI));
     multipliers.push_back(new FourHorsemen40OpeningMultiplier(botAI));
