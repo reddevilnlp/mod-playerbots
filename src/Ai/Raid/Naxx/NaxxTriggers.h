@@ -83,6 +83,13 @@ public:
     bool IsActive() override;
 };
 
+class Grobbulus40CloudDangerTrigger : public Trigger
+{
+public:
+    Grobbulus40CloudDangerTrigger(PlayerbotAI* botAI) : Trigger(botAI, "grobbulus 40 cloud danger") {}
+    bool IsActive() override;
+};
+
 class HeiganMeleeTrigger : public Trigger
 {
 public:
@@ -366,6 +373,17 @@ public:
                             target->HasUnitState(UNIT_STATE_STUNNED);
         return !pulled && target == helper.GetNearestPet();
     }
+};
+
+// Naxx 40: the bot, or its pet, is hitting an add it must leave alone for now, or is being thrown by Magnetic Pull.
+class Thaddius40HoldDamageTrigger : public Trigger
+{
+public:
+    Thaddius40HoldDamageTrigger(PlayerbotAI* botAI) : Trigger(botAI, "thaddius 40 hold damage"), helper(botAI) {}
+    bool IsActive() override;
+
+private:
+    ThaddiusBossHelper helper;
 };
 
 class ThaddiusPhaseTransitionTrigger : public Trigger

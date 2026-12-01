@@ -29,6 +29,14 @@ public:
     float GetValue(Action* action) override;
 };
 
+// Naxx 40: no move other than the escape while in a Poison Cloud, and no gather or melee approach through one.
+class Grobbulus40CloudMultiplier : public Multiplier
+{
+public:
+    Grobbulus40CloudMultiplier(PlayerbotAI* botAI) : Multiplier(botAI, "grobbulus 40 clouds") {}
+    float GetValue(Action* action) override;
+};
+
 class HeiganDanceMultiplier : public Multiplier
 {
 public:
@@ -69,6 +77,8 @@ public:
     float GetValue(Action* action) override;
 
 private:
+    float GetValue40(Action* action);
+
     ThaddiusBossHelper helper;
 };
 

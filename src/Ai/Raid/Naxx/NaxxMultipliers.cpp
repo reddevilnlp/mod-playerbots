@@ -130,6 +130,42 @@ float GrobbulusMultiplier::GetValue(Action* action)
     return 1.0f;
 }
 
+float Grobbulus40CloudMultiplier::GetValue(Action* action)
+{
+    if (!dynamic_cast<MovementAction*>(action) || dynamic_cast<Grobbulus40LeaveCloudAction*>(action))
+        return 1.0f;
+
+    std::vector<Grobbulus40::Cloud> const* clouds = Grobbulus40::ObserveClouds(bot);
+    if (!clouds || clouds->empty())
+        return 1.0f;
+
+    G3D::Vector3 const start(bot->GetPositionX(), bot->GetPositionY(), bot->GetPositionZ());
+    if (Grobbulus40::DeepestCloud(start, *clouds))
+        return 0.0f;
+
+    if (dynamic_cast<GrobbulusMoveCenterAction*>(action))
+    {
+        G3D::Vector3 const center(Grobbulus40::CenterX, Grobbulus40::CenterY, start.z);
+        return Grobbulus40::SegmentEntersCloud(start, center, *clouds) ? 0.0f : 1.0f;
+    }
+
+    if (dynamic_cast<ReachMeleeAction*>(action))
+    {
+        Unit* target = AI_VALUE(Unit*, "current target");
+        if (!target)
+            return 1.0f;
+
+        G3D::Vector3 const toward = G3D::Vector3(target->GetPositionX(), target->GetPositionY(),
+                                                 target->GetPositionZ()) - start;
+        float const distance = toward.length();
+        float const range = sPlayerbotAIConfig.MeleeDistance + bot->GetCombatReach() + target->GetCombatReach();
+        if (distance > range &&
+            Grobbulus40::SegmentEntersCloud(start, start + toward * (1.0f - range / distance), *clouds))
+            return 0.0f;
+    }
+    return 1.0f;
+}
+
 float HeiganDanceMultiplier::GetValue(Action* action)
 {
     // Cheap action-type checks first; the encounter state is only looked up for actions we may have to block.
@@ -213,6 +249,7 @@ float LoathebGenericMultiplier::GetValue(Action* action)
     {
         return 0.0f;
     }
+
     if (IsNaxx40(bot))
         return GetValue40(action);
 
@@ -279,6 +316,9 @@ float ThaddiusGenericMultiplier::GetValue(Action* action)
     {
         return 0.0f;
     }
+    if (IsNaxx40(bot))
+        return GetValue40(action);
+
     // die at the same time
     Unit* target = AI_VALUE(Unit*, "current target");
     Unit* feugen = AI_VALUE2(Unit*, "find target", "feugen");
@@ -305,6 +345,48 @@ float ThaddiusGenericMultiplier::GetValue(Action* action)
     // {
     //         return 0.0f;
     // }
+    return 1.0f;
+}
+
+float ThaddiusGenericMultiplier::GetValue40(Action* action)
+{
+    if (helper.IsPhasePet())
+    {
+        if (dynamic_cast<ThaddiusAttackNearestPetAction*>(action) || dynamic_cast<Thaddius40StopDamageAction*>(action))
+            return 1.0f;
+
+        bool const petAttack = dynamic_cast<PetAttackAction*>(action) != nullptr;
+        if (!petAttack && !EncounterHelpers::IsDpsHoldCandidate(bot, action))
+            return 1.0f;
+
+        // A tank keeps its taunt: "thaddius phase pet lose aggro" already skips the Magnetic Pull swap.
+        if (EncounterHelpers::IsTauntAction(bot, action) && !ThaddiusBossHelper::InMagneticPull(bot))
+            return 1.0f;
+
+        Unit* target = AI_VALUE(Unit*, "current target");
+        if (!ThaddiusBossHelper::InMagneticPull(bot) && !helper.Naxx40HoldOnAdd(target))
+            return 1.0f;
+        return petAttack ? 0.0f : EncounterHelpers::GetDpsHoldValue(bot, action);
+    }
+
+    if (!helper.IsPhaseThaddius())
+        return 1.0f;
+
+    // Killing Spree teleports the rogue past its charge spot.
+    if (dynamic_cast<CastKillingSpreeAction*>(action))
+        return 0.0f;
+
+    // Only "thaddius move polarity" places the raid; the main tank still walks in to pick Thaddius up.
+    if (dynamic_cast<MovementAction*>(action) && !dynamic_cast<AttackAction*>(action) &&
+        !dynamic_cast<ThaddiusMovePolarityAction*>(action) &&
+        !(PlayerbotAI::IsMainTank(bot) && dynamic_cast<ReachMeleeAction*>(action)))
+        return 0.0f;
+
+    // After a Polarity Shift, reach the new side first: until then the bot stands in the other charge.
+    if (helper.Naxx40TravellingToCharge() &&
+        (dynamic_cast<AttackAction*>(action) || dynamic_cast<CastSpellAction*>(action)))
+        return 0.0f;
+
     return 1.0f;
 }
 
@@ -607,7 +689,8 @@ float GluthGenericMultiplier::GetValue(Action* action)
             // Fallback to name for custom spell data.
             aura = botAI->GetAura("mortal wound", bot, false, true);
         }
-        if (aura && aura->GetStackAmount() >= 5)
+        uint8 const swapStacks = IsNaxx40(bot) ? Gluth40::SwapStacks : 5;
+        if (aura && aura->GetStackAmount() >= swapStacks)
         {
             if (dynamic_cast<CastTauntAction*>(action) || dynamic_cast<CastDarkCommandAction*>(action) ||
                 dynamic_cast<CastHandOfReckoningAction*>(action) || dynamic_cast<CastGrowlAction*>(action))

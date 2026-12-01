@@ -23,6 +23,7 @@ public:
         creators["grobbulus move center"] = &RaidNaxxActionContext::grobbulus_move_center;
         creators["grobbulus move away"] = &RaidNaxxActionContext::grobbulus_move_away;
         creators["grobbulus 40 flank"] = &RaidNaxxActionContext::grobbulus_40_flank;
+        creators["grobbulus 40 leave cloud"] = &RaidNaxxActionContext::grobbulus_40_leave_cloud;
 
         creators["heigan dance melee"] = &RaidNaxxActionContext::heigan_dance_melee;
         creators["heigan dance ranged"] = &RaidNaxxActionContext::heigan_dance_ranged;
@@ -33,6 +34,7 @@ public:
         // creators["thaddius ranged to place"] = &RaidNaxxActionContext::thaddius_ranged_to_place;
         creators["thaddius move to platform"] = &RaidNaxxActionContext::thaddius_move_to_platform;
         creators["thaddius move polarity"] = &RaidNaxxActionContext::thaddius_move_polarity;
+        creators["thaddius 40 stop damage"] = &RaidNaxxActionContext::thaddius_40_stop_damage;
 
         creators["razuvious use obedience crystal"] = &RaidNaxxActionContext::razuvious_use_obedience_crystal;
         creators["razuvious target"] = &RaidNaxxActionContext::razuvious_target;
@@ -104,6 +106,7 @@ private:
     static Action* grobbulus_move_center(PlayerbotAI* botAI) { return new GrobbulusMoveCenterAction(botAI); }
     static Action* grobbulus_move_away(PlayerbotAI* botAI) { return new GrobbulusMoveAwayAction(botAI); }
     static Action* grobbulus_40_flank(PlayerbotAI* botAI) { return new Grobbulus40FlankAction(botAI); }
+    static Action* grobbulus_40_leave_cloud(PlayerbotAI* botAI) { return new Grobbulus40LeaveCloudAction(botAI); }
     static Action* heigan_dance_melee(PlayerbotAI* botAI) { return new HeiganDanceAction(botAI, false); }
     static Action* heigan_dance_ranged(PlayerbotAI* botAI) { return new HeiganDanceAction(botAI, true); }
     static Action* heigan_40_tunnel_hold(PlayerbotAI* botAI) { return new Heigan40TunnelHoldAction(botAI); }
@@ -113,6 +116,7 @@ private:
     // static Action* thaddius_ranged_to_place(PlayerbotAI* botAI) { return new ThaddiusRangedToPlaceAction(botAI); }
     static Action* thaddius_move_to_platform(PlayerbotAI* botAI) { return new ThaddiusMoveToPlatformAction(botAI); }
     static Action* thaddius_move_polarity(PlayerbotAI* botAI) { return new ThaddiusMovePolarityAction(botAI); }
+    static Action* thaddius_40_stop_damage(PlayerbotAI* botAI) { return new Thaddius40StopDamageAction(botAI); }
     static Action* razuvious_target(PlayerbotAI* botAI) { return new RazuviousTargetAction(botAI); }
     static Action* razuvious_use_obedience_crystal(PlayerbotAI* botAI)
     {

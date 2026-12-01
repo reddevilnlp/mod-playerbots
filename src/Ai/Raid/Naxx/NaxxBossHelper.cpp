@@ -9,9 +9,12 @@
 #include "Creature.h"
 #include "GameObject.h"
 #include "Group.h"
+#include "MoveSpline.h"
 #include "Playerbots.h"
+#include "SpellAuraEffects.h"
 #include "SpellAuras.h"
 #include "SpellMgr.h"
+#include "TemporarySummon.h"
 #include "Timer.h"
 #include <algorithm>
 #include <cmath>
@@ -417,3 +420,222 @@ float WhirlwindGap(std::vector<WhirlwindSource> const& sources, bool ranged, flo
     return ranged ? nearest : std::min(active, second);
 }
 }  // namespace MilitaryTrash40
+
+namespace Grobbulus40
+{
+namespace
+{
+constexpr uint32 NpcGrobbulus40 = 351003;
+constexpr uint32 SpellPoisonCloud = 28158;
+constexpr uint32 SpellPoisonCloudHeroic = 54362;
+constexpr uint32 FreshCloudTimer = 73000;
+constexpr uint32 SnapshotMs = 250;
+constexpr float BossSearchRadius = 240.0f;
+constexpr float FightCloudRadius = 140.0f;
+constexpr float RoomCloudRadius = 200.0f;
+constexpr float EscapeMargin = 1.5f;
+
+G3D::Vector3 Location(Position const& position)
+{
+    return {position.GetPositionX(), position.GetPositionY(), position.GetPositionZ()};
+}
+}  // namespace
+
+bool OnRoomFloor(Player const* bot)
+{
+    return bot->GetPositionZ() >= 290.0f && bot->GetPositionZ() <= 295.0f && bot->GetPositionX() >= 3189.0f &&
+           bot->GetPositionX() <= 3337.0f && bot->GetPositionY() >= -3340.0f && bot->GetPositionY() <= -3258.0f;
+}
+
+std::vector<Cloud> const* ObserveClouds(Player* bot)
+{
+    if (!IsNaxx40(bot) || !bot->IsAlive())
+        return nullptr;
+
+    InstanceScript const* instance = bot->GetInstanceScript();
+    if (!instance)
+        return nullptr;
+    bool const postKill = instance->IsBossDone(Encounter);
+    if (postKill ? !OnRoomFloor(bot) : !bot->IsInCombat() || instance->GetBossState(Encounter) != IN_PROGRESS)
+        return nullptr;
+
+    // A map updates serially on its worker. Share one scan across the raid, without keeping world object pointers.
+    thread_local uint32 instanceId = 0;
+    thread_local uint32 sampledAt = 0;
+    thread_local bool sampledPostKill = false;
+    thread_local std::vector<Cloud> clouds;
+    uint32 const now = getMSTime();
+    if (sampledAt && instanceId == bot->GetInstanceId() && sampledPostKill == postKill &&
+        getMSTimeDiff(sampledAt, now) < SnapshotMs)
+        return &clouds;
+
+    Creature const* boss = postKill ? nullptr : bot->FindNearestCreature(NpcGrobbulus40, BossSearchRadius);
+    if (!postKill && (!boss || !boss->IsInCombat()))
+        return nullptr;
+
+    instanceId = bot->GetInstanceId();
+    sampledAt = now;
+    sampledPostKill = postKill;
+    clouds.clear();
+    std::list<Creature*> nearby;
+    std::vector<uint32> const entries = {NpcCloud, NpcCloud40};
+    if (postKill)
+        bot->GetCreatureListWithEntryInGrid(nearby, entries, RoomCloudRadius);
+    else
+        boss->GetCreatureListWithEntryInGrid(nearby, entries, FightCloudRadius);
+    for (Creature* cloud : nearby)
+    {
+        if (!cloud->IsAlive() || (postKill && !bot->InSamePhase(cloud)))
+            continue;
+        AuraEffect const* aura = cloud->GetAuraEffect(SpellPoisonCloud, EFFECT_0);
+        if (!aura)
+            aura = cloud->GetAuraEffect(SpellPoisonCloudHeroic, EFFECT_0);
+        if (aura)
+        {
+            // The core grows the cloud to 2 + 0.3 * tick yards, measured in exact 3D distance.
+            float const nextRadius = 2.0f + 0.3f * static_cast<float>(aura->GetTickNumber() + 1);
+            clouds.push_back({Location(*cloud), nextRadius + EscapeMargin});
+        }
+        // A new cloud applies its damage aura after the first timer tick; an older aura-less shell does no damage.
+        else if (postKill)
+        {
+            if (TempSummon* summon = cloud->ToTempSummon(); summon && summon->GetTimer() >= FreshCloudTimer)
+                clouds.push_back({Location(*cloud), 2.6f + EscapeMargin});
+        }
+    }
+    return &clouds;
+}
+
+Cloud const* DeepestCloud(G3D::Vector3 const& point, std::vector<Cloud> const& clouds)
+{
+    Cloud const* deepest = nullptr;
+    float penetration = 0.0f;
+    for (Cloud const& cloud : clouds)
+    {
+        float const depth = cloud.radius - (point - cloud.center).length();
+        if (depth > penetration)
+        {
+            deepest = &cloud;
+            penetration = depth;
+        }
+    }
+    return deepest;
+}
+
+bool SegmentEntersCloud(G3D::Vector3 const& from, G3D::Vector3 const& to, std::vector<Cloud> const& clouds)
+{
+    G3D::Vector3 const step = to - from;
+    float const lengthSq = step.squaredLength();
+    if (lengthSq < 0.001f)
+        return false;
+
+    for (Cloud const& cloud : clouds)
+    {
+        G3D::Vector3 const offset = from - cloud.center;
+        float const radiusSq = cloud.radius * cloud.radius;
+        float const closest = std::clamp(-offset.dot(step) / lengthSq, 0.0f, 1.0f);
+        // A bot already inside may walk outward, even along a tangent; small height corrections are allowed.
+        if (offset.squaredLength() < radiusSq)
+        {
+            if (offset.length() - (offset + step * closest).length() > 0.25f)
+                return true;
+        }
+        else if ((offset + step * closest).squaredLength() < radiusSq)
+            return true;
+    }
+    return false;
+}
+
+bool NeedsEscape(Player* bot, std::vector<Cloud> const& clouds)
+{
+    if (clouds.empty())
+        return false;
+
+    G3D::Vector3 from = Location(*bot);
+    if (DeepestCloud(from, clouds))
+        return true;
+
+    Movement::MoveSpline const& walk = *bot->movespline;
+    if (walk.Finalized())
+        return false;
+
+    if (DeepestCloud(walk.FinalDestination(), clouds))
+        return true;
+
+    auto const& spline = walk._Spline();
+    for (int32 index = walk._currentSplineIdx() + 1; index <= spline.last(); ++index)
+    {
+        G3D::Vector3 const& to = spline.getPoint(index);
+        if (SegmentEntersCloud(from, to, clouds))
+            return true;
+        from = to;
+    }
+    return false;
+}
+}  // namespace Grobbulus40
+
+uint8 ThaddiusBossHelper::PolaritySide()
+{
+    if (NaxxSpellIds::HasAnyAura(
+            bot, {NaxxSpellIds::NegativeCharge10, NaxxSpellIds::NegativeCharge25, NaxxSpellIds::NegativeChargeStack}) ||
+        botAI->HasAura("negative charge", bot, false, false, -1, true))
+        return 0;
+
+    if (NaxxSpellIds::HasAnyAura(
+            bot, {NaxxSpellIds::PositiveCharge10, NaxxSpellIds::PositiveCharge25, NaxxSpellIds::PositiveChargeStack}) ||
+        botAI->HasAura("positive charge", bot, false, false, -1, true))
+        return 1;
+
+    return 2;
+}
+
+Position ThaddiusBossHelper::PolaritySpot()
+{
+    // Each charge pulses every 5s onto every opposite-charge player in 13yd, and the hit test adds both combat
+    // reaches, so two players closer than ~16yd hurt each other. The two sides sit on one line through Thaddius
+    // (3513.84, -2926.55; combat reach 10): melee 11yd out, still inside his ~12.8yd melee range, so the two
+    // melee stacks are 22yd apart; ranged 24yd out, 35yd from the far melee, so healers reach both tanks.
+    static constexpr std::array<std::array<std::pair<float, float>, 2>, 3> Spots = {{
+        {{{3506.53f, -2918.33f}, {3497.88f, -2908.62f}}},  // negative: melee, ranged
+        {{{3521.15f, -2934.77f}, {3529.80f, -2944.48f}}},  // positive
+        {{{3512.19f, -2928.58f}, {3504.68f, -2936.68f}}},  // no charge yet
+    }};
+    std::pair<float, float> const& spot = Spots[PolaritySide()][PlayerbotAI::IsRanged(bot) ? 1 : 0];
+    return Position(spot.first, spot.second, bot->GetPositionZ());
+}
+
+bool ThaddiusBossHelper::Naxx40HoldOnAdd(Unit* add)
+{
+    if (!IsNaxx40(bot) || !add || (add != feugen && add != stalagg))
+        return false;
+
+    if (!IsPetActive(add))
+        return true;
+
+    // The survivor revives the other one unless both die within a few seconds.
+    Unit* other = add == feugen ? stalagg : feugen;
+    if (IsPetActive(other))
+    {
+        float const health = add->GetHealthPct();
+        float const gap = other->GetHealthPct() - health;
+        if (gap > 12.0f || (health <= 30.0f && gap >= 4.0f))
+            return true;
+    }
+
+    if (PlayerbotAI::IsTank(bot))
+        return false;
+
+    Player* victim = add->GetVictim() ? add->GetVictim()->ToPlayer() : nullptr;
+    std::pair<float, float> const& tankPos = add == feugen ? tankPosFeugen : tankPosStalagg;
+    return !victim || !victim->IsAlive() || !PlayerbotAI::IsTank(victim) || InMagneticPull(victim) ||
+           victim->GetPositionZ() < tankPosZ - 2.5f || victim->GetExactDist2d(tankPos.first, tankPos.second) > 30.0f;
+}
+
+bool ThaddiusBossHelper::Naxx40TravellingToCharge()
+{
+    if (!IsNaxx40(bot) || PolaritySide() == 2)
+        return false;
+
+    Position const spot = PolaritySpot();
+    return bot->GetExactDist2d(spot.GetPositionX(), spot.GetPositionY()) > 2.0f;
+}

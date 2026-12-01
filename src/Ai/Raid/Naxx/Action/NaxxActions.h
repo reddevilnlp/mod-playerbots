@@ -76,6 +76,19 @@ public:
     Unit* GetTarget() override { return AI_VALUE2(Unit*, "find target", "grobbulus"); }
 };
 
+// Naxx 40: a bot in a Poison Cloud, or on a move into one, leaves on a path checked clear of every cloud. It also
+// works after the kill, while clouds still stand on the room floor.
+class Grobbulus40LeaveCloudAction : public MovementAction
+{
+public:
+    Grobbulus40LeaveCloudAction(PlayerbotAI* botAI) : MovementAction(botAI, "grobbulus 40 leave cloud") {}
+    bool Execute(Event event) override;
+
+private:
+    bool Escape(G3D::Vector3 const& start, Grobbulus40::Cloud const& danger,
+                std::vector<Grobbulus40::Cloud> const& clouds);
+};
+
 // One action for both roles: melee (and tanks) dance every phase, ranged/healers wait on the platform during the
 // slow dance and only dance the fast one.
 class HeiganDanceAction : public MovementAction
@@ -139,6 +152,14 @@ private:
 //     virtual bool Execute(Event event);
 //     virtual bool isUseful();
 // };
+
+// Naxx 40: stop the swing, channel and pet that "thaddius 40 hold damage" found on a held add.
+class Thaddius40StopDamageAction : public Action
+{
+public:
+    Thaddius40StopDamageAction(PlayerbotAI* botAI) : Action(botAI, "thaddius 40 stop damage") {}
+    bool Execute(Event event) override;
+};
 
 class ThaddiusMoveToPlatformAction : public MovementAction
 {

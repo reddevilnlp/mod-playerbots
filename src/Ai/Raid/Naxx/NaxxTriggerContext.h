@@ -23,6 +23,7 @@ public:
         creators["grobbulus cloud"] = &RaidNaxxTriggerContext::grobbulus_cloud;
         creators["grobbulus 40 slime spray melee"] = &RaidNaxxTriggerContext::grobbulus_40_slime_spray_melee;
         creators["grobbulus 40 slime spray ranged"] = &RaidNaxxTriggerContext::grobbulus_40_slime_spray_ranged;
+        creators["grobbulus 40 cloud danger"] = &RaidNaxxTriggerContext::grobbulus_40_cloud_danger;
         creators["heigan melee"] = &RaidNaxxTriggerContext::heigan_melee;
         creators["heigan ranged"] = &RaidNaxxTriggerContext::heigan_ranged;
         creators["heigan 40 tunnel"] = &RaidNaxxTriggerContext::heigan_40_tunnel;
@@ -31,6 +32,7 @@ public:
         creators["thaddius phase pet lose aggro"] = &RaidNaxxTriggerContext::thaddius_phase_pet_lose_aggro;
         creators["thaddius phase transition"] = &RaidNaxxTriggerContext::thaddius_phase_transition;
         creators["thaddius phase thaddius"] = &RaidNaxxTriggerContext::thaddius_phase_thaddius;
+        creators["thaddius 40 hold damage"] = &RaidNaxxTriggerContext::thaddius_40_hold_damage;
 
         creators["razuvious tank"] = &RaidNaxxTriggerContext::razuvious_tank;
         creators["razuvious nontank"] = &RaidNaxxTriggerContext::razuvious_nontank;
@@ -109,6 +111,7 @@ private:
     {
         return new Grobbulus40SlimeSprayRangedTrigger(botAI);
     }
+    static Trigger* grobbulus_40_cloud_danger(PlayerbotAI* botAI) { return new Grobbulus40CloudDangerTrigger(botAI); }
     static Trigger* heigan_melee(PlayerbotAI* botAI) { return new HeiganMeleeTrigger(botAI); }
     static Trigger* heigan_ranged(PlayerbotAI* botAI) { return new HeiganRangedTrigger(botAI); }
     static Trigger* heigan_40_tunnel(PlayerbotAI* botAI) { return new Heigan40TunnelTrigger(botAI); }
@@ -117,6 +120,7 @@ private:
     static Trigger* thaddius_phase_pet_lose_aggro(PlayerbotAI* botAI) { return new ThaddiusPhasePetLoseAggroTrigger(botAI); }
     static Trigger* thaddius_phase_transition(PlayerbotAI* botAI) { return new ThaddiusPhaseTransitionTrigger(botAI); }
     static Trigger* thaddius_phase_thaddius(PlayerbotAI* botAI) { return new ThaddiusPhaseThaddiusTrigger(botAI); }
+    static Trigger* thaddius_40_hold_damage(PlayerbotAI* botAI) { return new Thaddius40HoldDamageTrigger(botAI); }
     static Trigger* razuvious_tank(PlayerbotAI* botAI) { return new RazuviousTankTrigger(botAI); }
     static Trigger* razuvious_nontank(PlayerbotAI* botAI) { return new RazuviousNontankTrigger(botAI); }
     static Trigger* razuvious_40_mind_control(PlayerbotAI* botAI) { return new Razuvious40MindControlTrigger(botAI); }

@@ -34,6 +34,10 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
         { NextAction("grobbulus go behind the boss", ACTION_RAID + 2) }
     ));
 
+    triggers.push_back(new TriggerNode("grobbulus 40 cloud danger",
+        { NextAction("grobbulus 40 leave cloud", ACTION_EMERGENCY + 1) }
+    ));
+
     // Heigan the Unclean
     triggers.push_back(new TriggerNode("heigan melee",
         { NextAction("heigan dance melee", ACTION_RAID + 1) }
@@ -163,6 +167,10 @@ void RaidNaxxStrategy::InitTriggers(std::vector<TriggerNode*>& triggers)
 
     triggers.push_back(new TriggerNode("thaddius phase thaddius",
         { NextAction("thaddius move polarity", ACTION_RAID + 1) }
+    ));
+
+    triggers.push_back(new TriggerNode("thaddius 40 hold damage",
+        { NextAction("thaddius 40 stop damage", ACTION_RAID + 3) }
     ));
 
     // Instructor Razuvious
@@ -340,6 +348,7 @@ void RaidNaxxStrategy::InitMultipliers(std::vector<Multiplier*>& multipliers)
 {
     multipliers.push_back(new Patchwerk40Multiplier(botAI));
     multipliers.push_back(new GrobbulusMultiplier(botAI));
+    multipliers.push_back(new Grobbulus40CloudMultiplier(botAI));
     multipliers.push_back(new HeiganDanceMultiplier(botAI));
     multipliers.push_back(new Heigan40TunnelMultiplier(botAI));
     multipliers.push_back(new LoathebGenericMultiplier(botAI));

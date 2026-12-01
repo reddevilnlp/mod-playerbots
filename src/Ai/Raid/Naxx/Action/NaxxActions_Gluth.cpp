@@ -181,15 +181,50 @@ bool GluthSlowdownAction::Execute(Event /*event*/)
     if (helper.JustStartCombat())
         return false;
 
+    if (bot->getClass() == CLASS_HUNTER)
+        return botAI->CastSpell("frost trap", bot);
+
+    if (!IsNaxx40(bot) || PlayerbotAI::IsHeal(bot))
+        return false;
+
+    // Naxx 40: decimated chow walk to Gluth to heal him. Slow or stun the nearest one with an area spell.
+    char const* spell = nullptr;
+    float range = Gluth40::ChowControlRange;
     switch (bot->getClass())
     {
-        case CLASS_HUNTER:
-            return botAI->CastSpell("frost trap", bot);
+        case CLASS_MAGE:
+            spell = "frost nova";
+            break;
+        case CLASS_PALADIN:
+            spell = "holy wrath";
+            break;
+        case CLASS_WARRIOR:
+            spell = "piercing howl";
+            break;
+        case CLASS_WARLOCK:
+            spell = "shadowfury";
+            range = Gluth40::ShadowfuryRange;
             break;
         default:
-            break;
+            return false;
     }
-    return false;
+
+    Unit* chow = nullptr;
+    for (ObjectGuid const guid : AI_VALUE(GuidVector, "attackers"))
+    {
+        Unit* unit = botAI->GetUnit(guid);
+        if (!unit || !unit->IsAlive() || unit->GetHealthPct() > helper.decimatedZombiePct ||
+            !botAI->EqualLowercaseName(unit->GetName(), "zombie chow") || bot->GetDistance(unit) > range)
+            continue;
+        if (!chow || bot->GetDistance(unit) < bot->GetDistance(chow))
+            chow = unit;
+    }
+    if (!chow)
+        return false;
+
+    // Shadowfury lands on its target; the others go off around the bot.
+    Unit* const on = bot->getClass() == CLASS_WARLOCK ? chow : bot;
+    return botAI->CanCastSpell(spell, on) && botAI->CastSpell(spell, on);
 }
 
 namespace

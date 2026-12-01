@@ -6,8 +6,10 @@
 
 #include "NaxxTriggers.h"
 
+#include "EncounterHelpers.h"
 #include "FourHorsemen40Helper.h"
 #include "NaxxSpellIds.h"
+#include "Pet.h"
 #include "Playerbots.h"
 #include "Timer.h"
 #include "Trigger.h"
@@ -137,6 +139,13 @@ bool Grobbulus40SlimeSprayRangedTrigger::IsActive()
 
     Unit* boss = AI_VALUE2(Unit*, "find target", "grobbulus");
     return boss && boss->GetVictim() != bot && Grobbulus40::InSprayPath(boss, *bot);
+}
+
+// The cloud scan is shared by the raid for 250 ms, so this stays cheap per bot.
+bool Grobbulus40CloudDangerTrigger::IsActive()
+{
+    std::vector<Grobbulus40::Cloud> const* clouds = Grobbulus40::ObserveClouds(bot);
+    return clouds && Grobbulus40::NeedsEscape(bot, *clouds);
 }
 
 bool HeiganMeleeTrigger::IsActive()
@@ -273,10 +282,8 @@ bool GluthMainTankMortalWoundTrigger::IsActive()
         // Fallback to name for custom spell data.
         aura = botAI->GetAura("mortal wound", mt, false, true);
     }
-    if (!aura || aura->GetStackAmount() < 5)
-        return false;
-
-    return true;
+    uint8 const swapStacks = IsNaxx40(bot) ? Gluth40::SwapStacks : 5;
+    return aura && aura->GetStackAmount() >= swapStacks;
 }
 
 bool Gluth40FrenzyTrigger::IsActive()
@@ -504,6 +511,21 @@ bool ThaddiusPhasePetTrigger::IsActive()
         return false;
 
     return helper.IsPhasePet();
+}
+
+bool Thaddius40HoldDamageTrigger::IsActive()
+{
+    if (!IsNaxx40(bot) || !helper.UpdateBossAI() || !helper.IsPhasePet())
+        return false;
+
+    bool const pulled = ThaddiusBossHelper::InMagneticPull(bot);
+    Unit* victim = bot->GetVictim();
+    if (victim && (pulled || helper.Naxx40HoldOnAdd(victim)) && EncounterHelpers::IsAttackingTarget(bot, victim))
+        return true;
+
+    Pet* pet = bot->GetPet();
+    Unit* petVictim = pet ? pet->GetVictim() : nullptr;
+    return petVictim && (pulled || helper.Naxx40HoldOnAdd(petVictim));
 }
 
 bool ThaddiusPhaseTransitionTrigger::IsActive()

@@ -9,8 +9,10 @@
 
 #include "AiObject.h"
 #include "EventMap.h"
+#include "G3D/Vector3.h"
 #include "Group.h"
 #include "Log.h"
+#include "MotionMaster.h"
 #include "NamedObjectContext.h"
 #include "NaxxSpellIds.h"
 #include "ObjectAccessor.h"
@@ -469,6 +471,29 @@ inline bool InSprayPath(Unit* grobbulus, Position const& pos)
     return grobbulus->GetExactDist2d(pos) <= SprayRange + grobbulus->GetCombatReach() &&
            grobbulus->HasInArc(SprayDangerArc, &pos);
 }
+
+// Poison Clouds: where they are and how far they reach by their next tick. Watched during the fight, and after the
+// kill on the room floor until the last one fades.
+struct Cloud
+{
+    G3D::Vector3 center;
+    float radius;
+};
+
+// The arena floor, where clouds still stand after the kill.
+bool OnRoomFloor(Player const* bot);
+
+// The clouds the bot must keep out of, or nullptr when none apply. Shared by the bots of an instance for 250 ms.
+std::vector<Cloud> const* ObserveClouds(Player* bot);
+
+// The cloud the point is deepest in, or nullptr.
+Cloud const* DeepestCloud(G3D::Vector3 const& point, std::vector<Cloud> const& clouds);
+
+// Whether walking the segment enters a cloud. A walk that starts inside may lead outward.
+bool SegmentEntersCloud(G3D::Vector3 const& from, G3D::Vector3 const& to, std::vector<Cloud> const& clouds);
+
+// In a cloud, or on a move that ends in or crosses one.
+bool NeedsEscape(Player* bot, std::vector<Cloud> const& clouds);
 }  // namespace Grobbulus40
 
 // Razuvious hits far too hard for a player tank. Two priests each Mind Control one Understudy, and the two take turns
@@ -1115,6 +1140,11 @@ namespace Gluth40
 static constexpr uint32 SpellFrenzy = 28371;
 static constexpr uint32 SpellTranquilizingShot = 19801;
 static constexpr uint32 SpellFearWard = 6346;
+// Mortal Wound stacks at which the off tank takes him (the 10/25 tactic waits for 5).
+static constexpr uint8 SwapStacks = 4;
+// Decimated chow this close are slowed or stunned by the bot's own area spell; Shadowfury reaches further.
+static constexpr float ChowControlRange = 10.0f;
+static constexpr float ShadowfuryRange = 30.0f;
 static constexpr int32 LaneHunterGraceMs = 1500;
 static constexpr float TranquilizingShotReach = 30.0f;  // the shot reaches 35 yd
 static constexpr float FearWardReach = 26.0f;           // the ward reaches 30 yd
@@ -1402,6 +1432,21 @@ public:
 
         return rangedPosStalagg;
     }
+    // Where "thaddius move polarity" sends the bot: side 0 negative, 1 positive, 2 no charge yet.
+    uint8 PolaritySide();
+    Position PolaritySpot();
+
+    // Naxx 40: Magnetic Pull throws the tanks across, and nobody should attack in the air.
+    static bool InMagneticPull(Unit const* unit)
+    {
+        return unit->GetMotionMaster()->GetMotionSlotType(MOTION_SLOT_CONTROLLED) == EFFECT_MOTION_TYPE ||
+               unit->IsFalling();
+    }
+    // Naxx 40: no damage on an add that would die too far ahead of the other one, and, except for tanks, none
+    // until a tank holds it on its own platform.
+    bool Naxx40HoldOnAdd(Unit* add);
+    // Naxx 40: on the way to the charge spot after a Polarity Shift.
+    bool Naxx40TravellingToCharge();
 
 protected:
     void Reset()

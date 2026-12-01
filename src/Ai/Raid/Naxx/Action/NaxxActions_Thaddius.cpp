@@ -4,8 +4,10 @@
  * or (at your option) any later version.
  */
 
+#include "EncounterHelpers.h"
 #include "NaxxActions.h"
 #include "NaxxSpellIds.h"
+#include "Pet.h"
 #include "PlayerbotAIConfig.h"
 #include "Playerbots.h"
 
@@ -30,7 +32,9 @@ bool ThaddiusAttackNearestPetAction::Execute(Event /*event*/)
     if (!target || !bot->IsWithinLOSInMap(target))
         return MoveTo(target, 0, MovementPriority::MOVEMENT_COMBAT);
 
-    if (AI_VALUE(Unit*, "current target") != target)
+    // Naxx 40: a damage hold keeps the bot from opening on the add, while the ranged still take their spot.
+    bool const hold = !PlayerbotAI::IsTank(bot) && helper.Naxx40HoldOnAdd(target);
+    if (!hold && AI_VALUE(Unit*, "current target") != target)
         return Attack(target);
 
     if (PlayerbotAI::IsTank(bot) && AI_VALUE2(bool, "has aggro", "current target"))
@@ -101,42 +105,22 @@ bool ThaddiusMovePolarityAction::isUseful()
 
 bool ThaddiusMovePolarityAction::Execute(Event /*event*/)
 {
-    // Each charge pulses every 5s onto every opposite-charge player in 13yd, and the hit test adds both combat
-    // reaches, so two players closer than ~16yd hurt each other. The two sides sit on one line through Thaddius
-    // (3513.84, -2926.55; combat reach 10): melee 11yd out, still inside his ~12.8yd melee range, so the two
-    // melee stacks are 22yd apart; ranged 24yd out, 35yd from the far melee, so healers reach both tanks.
-    // The old melee spots were 16.3yd apart and a 40-man raid crowding them crossed charges on every shift.
-    std::vector<std::pair<float, float>> position = {
-        // left melee
-        {3506.53f, -2918.33f},
-        // left ranged
-        {3497.88f, -2908.62f},
-        // right melee
-        {3521.15f, -2934.77f},
-        // right ranged
-        {3529.80f, -2944.48f},
-        // center melee
-        {3512.19f, -2928.58f},
-        // center ranged
-        {3504.68f, -2936.68f},
-    };
-    uint32 idx;
-    if (NaxxSpellIds::HasAnyAura(bot,
-            {NaxxSpellIds::NegativeCharge10, NaxxSpellIds::NegativeCharge25, NaxxSpellIds::NegativeChargeStack}) ||
-        botAI->HasAura("negative charge", bot, false, false, -1, true))
+    Position const spot = ThaddiusBossHelper(botAI).PolaritySpot();
+    return MoveTo(bot->GetMapId(), spot.GetPositionX(), spot.GetPositionY(), spot.GetPositionZ(), false, false, false,
+                  false, MovementPriority::MOVEMENT_COMBAT);
+}
+
+bool Thaddius40StopDamageAction::Execute(Event /*event*/)
+{
+    bool stopped = false;
+    if (Unit* victim = bot->GetVictim())
+        stopped = EncounterHelpers::StopAttackingTarget(bot, victim);
+
+    Pet* pet = bot->GetPet();
+    if (pet && pet->GetVictim())
     {
-        idx = 0;
+        EncounterHelpers::CallBackPets(bot);
+        stopped = true;
     }
-    else if (NaxxSpellIds::HasAnyAura(bot,
-                 {NaxxSpellIds::PositiveCharge10, NaxxSpellIds::PositiveCharge25, NaxxSpellIds::PositiveChargeStack}) ||
-             botAI->HasAura("positive charge", bot, false, false, -1, true))
-    {
-        idx = 1;
-    }
-    else
-    {
-        idx = 2;
-    }
-    idx = idx * 2 + PlayerbotAI::IsRanged(bot);
-    return MoveTo(bot->GetMapId(), position[idx].first, position[idx].second, bot->GetPositionZ(), false, false, false, false, MovementPriority::MOVEMENT_COMBAT);
+    return stopped;
 }
